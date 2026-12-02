@@ -16,8 +16,8 @@ test('500 new editable designs fit every text frame and canvas with working prev
  for(const t of volumeTemplates){const recipe=volumeRecipe(t.id),doc=generateRecipe(recipe,assets);recipes.add(JSON.stringify(recipe.commands));assert.deepEqual(validateCuratedQuality(doc),[],t.id);assert.deepEqual(validateDocument(doc),doc);await access(new URL('../public'+templateThumbnail(t),import.meta.url));const element=doc.elements.find(e=>e.type==='text');const h=commit(history(doc),patchElement(doc,element.id,{text:'My brand'}));assert.equal(undo(h).present.elements.find(e=>e.id===element.id).text,element.text);assert.equal(redo(undo(h)).present.elements.find(e=>e.id===element.id).text,'My brand');}
  assert.equal(recipes.size,500);assert.equal(discoverTemplates({query:'coffee'}).filter(t=>t.id.startsWith('collection-')).length,20);
 });
-test('60 locally stored stock photos have full-size images, small thumbnails and license metadata',async()=>{
- assert.equal(photos.length,60);assert.equal(new Set(photos.map(p=>p.path)).size,photos.length);
+test('Original locally stored stock photos have full-size images, small thumbnails and license metadata',async()=>{
+ assert.equal(photos.filter(p=>p.collection!=='edition-2026').length,60);assert.equal(new Set(photos.map(p=>p.path)).size,photos.length);
  for(const p of photos){const full=await sharp(await readFile(new URL('../public'+p.path,import.meta.url))).metadata(),thumb=await sharp(await readFile(new URL('../public'+p.thumbnail,import.meta.url))).metadata();assert.ok(Math.max(full.width,full.height)>=1600,p.name);assert.equal(thumb.width,400);assert.equal(thumb.height,400);assert.equal(p.license,'https://unsplash.com/license');}
 });
 test('account identity changes remain isolated and produce a recoverable session transition',async()=>{

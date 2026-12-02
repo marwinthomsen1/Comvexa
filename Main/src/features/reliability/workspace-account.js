@@ -1,5 +1,6 @@
 import {headers} from 'next/headers';
 import {redirect} from 'next/navigation';
+import {MembershipProvider} from '@/features/billing/membership-provider';
 import AccountSync from './account-sync';
 
 export default async function WorkspaceAccount({children}){
@@ -7,5 +8,5 @@ export default async function WorkspaceAccount({children}){
  const value=(await headers()).get('x-comvexa-verified-user');
  const user=value?JSON.parse(value):null;
  if(!user?.id)redirect('/login');
- return <AccountSync initialUser={user}>{children}</AccountSync>;
+ return <MembershipProvider><AccountSync initialUser={user}>{children}</AccountSync></MembershipProvider>;
 }

@@ -4,6 +4,16 @@ Creative design platform by Marwin Thomsen. Worldwide audience, initially focusi
 
 ## Product direction and roadmap
 
+**Sheets → Open spreadsheet** adds a formula-enabled grid styled with Comvexa’s existing workspace colors and controls. Use references, arithmetic, SUM/AVERAGE/MIN/MAX/COUNT and optional CSV import/export; select a range to create an editable table design with saved formulas. The grid supports 20 × 8 cells and visual tables up to 8 × 4. Multiple sheets, sorting/filtering, XLSX and shared workbook editing are not implemented. See the [spreadsheet implementation report](docs/canva-feature-matrix.md#fourth-implementation-increment--spreadsheet-workspace).
+
+**Text → Documents** now opens a full-size writer with automatic A4/Letter pagination, headings, paragraphs, lists, page breaks and saved writing source. Save a new design or regenerate an existing writer document; updating replaces manual page artwork, with Undo available. Download selectable-text HTML from the writer or use the editor's existing raster PDF export for the artwork layout. Limits and remaining document-editor gaps are listed in the [implementation report](docs/canva-feature-matrix.md#third-implementation-increment--flowing-document-writer).
+
+The video workspace now prioritizes the canvas: playback hides editing-only toolbars, uses a compact transport, and starts with the timeline collapsed. **Expand preview** hides panels and the timeline temporarily; **Restore workspace** or Escape returns. Editing retains its own timeline visibility preference. Empty media lanes are hidden, and grouped artwork occupies one timeline row. Canvas Fit uses adaptive margins so short windows leave more room for artwork.
+
+Additional editor tools: **Elements → Tables** creates editable cell layouts (up to 8 × 4), **Elements → QR Codes** generates static website codes locally, and **Video → Captions** adds timed text with optional SRT import/download. These are bounded creative tools: tables do not have spreadsheet formulas, QR codes do not track scans or change destination after printing, and captions do not automatically transcribe audio. See the [implementation and verification details](docs/canva-feature-matrix.md#second-implementation-increment--tables-qr-codes-and-captions).
+
+The [December 2 Canva comparison](docs/canva-feature-matrix.md#current-audit--december-2-2026) supersedes the historical Phase 5 feature statuses. The editor now includes **Elements → Charts** (bar/column/line, CSV input and retained editable data) and **Design → Notes** (saved speaker notes and static slideshow controls). Search the editor for “data chart”, “speaker notes” or “slideshow”. Charts are limited to 2–12 rows; slideshow notes are visible on the same screen when enabled. Slides use static artwork rather than video/animation playback. Full Canva parity remains incomplete; the audit lists the remaining product engines and integrations.
+
 The [expanded roadmap](docs/product-roadmap.md) and [Canva feature matrix](docs/canva-feature-matrix.md) distinguish current capabilities from proposed milestones. Phases 1–5 remain complete; Phase 6 is reliability/security and Phase 7 is public-launch preparation. Major implementation awaits roadmap review.
 
 ## Run
@@ -169,3 +179,29 @@ Validation includes multi-device simulations, stale-write rejection, offline rep
 ### Hosted environment setup
 
 The hosting application root is `Main/` and Node.js 24 is required. Production uses its canonical HTTPS origin in `APP_ORIGIN`; local development keeps `http://localhost:3000`. The server accepts an optional `COMVEXA_SUPABASE_URL` override before `NEXT_PUBLIC_SUPABASE_URL`, allowing a hosting project with a locked legacy public URL to use the verified new Supabase project without deleting its old configuration. Project-reference matching and explicit cloud-auth enablement remain required. Environment values belong in the hosting dashboard or ignored `.env.local`, never in Git.
+
+### Beta workspaces: whiteboards, websites and email
+
+Open **Whiteboards** in the dashboard for blank/brainstorm/flow boards, movable editable notes and shapes, directed connectors, pan/zoom/fit, expanded editing, undo/redo, local saves, portable JSON and SVG export. Boards are bounded to 8,000×6,000, 200 notes and 300 connectors. Full text stays in source; long text may be trimmed in SVG.
+
+Open **Websites & Email** for block-based authoring, section order, image uploads, three palettes, desktop/mobile preview, local saves, JSON backups and downloadable HTML. Website HTML is responsive; email uses tables and inline styles and must be tested in the intended mail service. Hosting, sending, unsubscribe management and analytics are not connected.
+
+These workspaces and Content Planner save separately in account-scoped browser storage, not the existing cloud or library backup. Download their own backup files before clearing browser data. They are single-user beta tools; no live collaboration is claimed.
+
+### Unified tools and optional online beta services
+
+**Creative Tools** and **Find a tool** (Ctrl/⌘ K) provide one searchable entry point. Docs, Sheets, Charts and Video launch directly into their editor panels. Web/email authoring opens in an expanded workspace. Planner, personal boards and web/email drafts now participate in account sync; their separate portable backups remain available.
+
+Optional server routes and UI flows implement AI text writing, own-address email tests, revision-based shared boards, and website publishing/unpublishing. These are disabled until the beta-services migration and server configuration are complete. No external provider keys were configured, hosted migration applied, email sent or public site published by this change. See [online beta setup](docs/beta-services-setup.md) for prerequisites, limits and live acceptance checks. This section supersedes earlier local-only status notes above.
+
+### File compatibility and data tools
+
+Creative Tools → Import files reviews PDF/SVG before creating a design. Download → PowerPoint offers editable/basic-layer or page-image output. Spreadsheets supports selected-sheet XLSX import/export, multi-cell paste, filtering, value sorting and undo. Charts includes pie/donut; presentations include autoplay, looping and saved entrance transitions. See [compatibility limits](docs/file-compatibility.md); PDF import is flattened, and these features do not establish full Canva parity.
+
+### CC0 music library
+
+Audio → Music library includes 400 songs with search, categories, previews, source/license links and one-click timeline insertion. Songs are self-hosted, load on demand and are verified before insertion. Each is published by HoliznaCC0 under CC0; attribution is optional. See [music provenance and operation](docs/music-library.md). Include public/audio in deployment: the audio catalog is larger than the application code and is not preloaded by the editor.
+
+### Packages and launch offer
+
+Signup now requires choosing Free, Plus ($2.99/month or $24.99/year) or Studio ($4.99/month or $39.99/year). The first 1,000 confirmed eligible accounts receive one year of full Studio access, with no card or automatic charge at expiry. Package preferences alone never grant paid access. Pricing, My package, Paddle checkout/portal handlers, verified webhooks, expiry checks and atomic database allocation are implemented. **Hosted activation requires the new migration and Paddle configuration**; no payment or hosted migration was performed. See [activation and acceptance](docs/packages-and-paddle.md).

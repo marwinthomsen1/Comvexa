@@ -12,14 +12,14 @@ export function Header() {
             Product <span aria-hidden="true">⌄</span>
           </summary>
           <div>
-            <Link href="/#connected">Connected designs</Link>
+            <Link href="/#connected">Start creating</Link>
             <Link href="/#packages">Design packages</Link>
             <Link href="/dashboard">Your workspace</Link>
           </div>
         </details>
         <Link href="/#templates">Templates</Link>
         <Link href="/#how-it-works">How It Works</Link>
-        <Link href="/#free-tools">Pricing</Link>
+        <Link href="/pricing">Pricing</Link>
       </nav>
       <div className="header-actions">
         <ThemeToggle />
@@ -34,10 +34,10 @@ export function Header() {
             <span aria-hidden="true">☰</span>
           </summary>
           <nav aria-label="Mobile navigation">
-            <Link href="/#connected">Connected designs</Link>
+            <Link href="/#connected">Start creating</Link>
             <Link href="/#templates">Templates</Link>
             <Link href="/#how-it-works">How it works</Link>
-            <Link href="/#free-tools">Pricing & free tools</Link>
+            <Link href="/pricing">Pricing & free tools</Link>
             <Link href="/login">Log in</Link>
             <Link href="/dashboard">Your workspace ↗</Link>
           </nav>

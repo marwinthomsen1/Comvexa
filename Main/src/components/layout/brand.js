@@ -3,7 +3,7 @@ import { useId } from "react";
 export function Brand({ href = "/", onClick, label = "Comvexa home" } = {}) {
   const gradient = useId();
   return (
-    <Link className="brand" href={href} onClick={onClick} aria-label={label}>
+    <Link className="brand" href={href} onClick={onClick} aria-label={`${label} · Beta`}>
       <svg
         className="brand-symbol"
         width="42"
@@ -47,6 +47,7 @@ export function Brand({ href = "/", onClick, label = "Comvexa home" } = {}) {
       <span className="brand-word" aria-hidden="true">
         omvexa
       </span>
+      <span className="brand-beta" aria-hidden="true">Beta</span>
     </Link>
   );
 }

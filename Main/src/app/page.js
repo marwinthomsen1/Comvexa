@@ -158,12 +158,12 @@ export default function Home() {
               <span className="gradient-text">Not a big budget.</span>
             </h2>
             <p>
-              Use free local design tools, editable templates, and standard
-              PNG/JPG exports without watermarks. More room for your creativity.
+              Start with Free, or choose Plus at $2.99/month and Studio at $4.99/month. Yearly packages are available too.
             </p>
             <span className="availability-label">
-              AVAILABLE NOW · SAVED IN THIS BROWSER
+              COMVEXA BETA · FIND YOUR PACKAGE
             </span>
+            <Link className="text-link" href="/pricing">Explore packages & the launch gift ↗</Link>
           </div>
           <div className="creative-tool-list">
             <span>
@@ -179,8 +179,7 @@ export default function Home() {
               Watermark-free standard exports
             </span>
             <p>
-              Your designs stay in this browser. Download a project backup
-              to keep a portable copy. No payments are connected.
+              The first 1,000 confirmed accounts receive one year of Studio access, with everything unlocked. Check current offer availability before joining.
             </p>
           </div>
         </section>

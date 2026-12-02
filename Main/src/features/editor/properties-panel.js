@@ -1,6 +1,8 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import PhotoBackgroundPanel from "@/features/premium/photo-background-panel";
+import {FeatureGate} from '@/features/billing/membership-provider';
+import PowerPointDownload from "@/features/formats/powerpoint-download";
 import VideoDownload from "@/features/video/video-download";
 import PhotoControls from "./photo-controls";
 import FillControls from './fill-controls';
@@ -119,6 +121,7 @@ export function ExportPanel({
   return (
     <>
       <VideoDownload doc={doc} snapshot={videoSnapshot} onBusy={onVideoBusy} onError={onVideoError}/>
+      <FeatureGate feature="powerpoint"><PowerPointDownload snapshot={videoSnapshot} onBusy={onVideoBusy} onError={onVideoError}/></FeatureGate>
       <div className="panel-eyebrow">READY TO SHARE</div>
       <h2>Download your design</h2>
       <p className="editor-small">
@@ -264,7 +267,7 @@ export function PropertiesPanel({
         {['rect','ellipse'].includes(element.type)&&!element.drawing&&<FillControls value={element.fillEffect} onChange={fillEffect=>prop('fillEffect',fillEffect)}/>}
         {element.type === "image" && <PhotoControls toolRequest={photoRequest} onBackground={()=>setPhotoBackground(v=>!v)} onCompare={onCompare} key={element.id} asset={doc.assets[element.assetId]} element={element} onPatch={patch=>change(element.id,patch)} onCrop={onCrop} onReplace={()=>replace.current.click()} onMore={()=>{more.current.open=!more.current.open;more.current.scrollIntoView({block:"nearest"});}}/>}
         {backgroundError&&<p role="alert">{backgroundError}</p>}
-        {element.type==='image'&&photoBackground&&<PhotoBackgroundPanel key={element.id} doc={doc} element={element} onApply={(next,base)=>{if(doc!==base)return false;return apply(next);}} onError={setBackgroundError}/>}
+        {element.type==='image'&&photoBackground&&<FeatureGate feature="background"><PhotoBackgroundPanel key={element.id} doc={doc} element={element} onApply={(next,base)=>{if(doc!==base)return false;return apply(next);}} onError={setBackgroundError}/></FeatureGate>}
         {element.type==='image'&&!element.groupId&&<button className="subtle-button panel-wide" onClick={()=>{const background={...element,x:0,y:0,width:doc.canvas.width,height:doc.canvas.height,rotation:0,crop:coverCrop(doc.assets[element.assetId],doc.canvas.width,doc.canvas.height),photoFrame:null};apply({...doc,elements:[background,...doc.elements.filter(e=>e.id!==element.id)]});}}>Use photo as background</button>}
         {element.type !== "text" && <label className="photo-slider">Opacity<output>{Math.round(element.opacity*100)}%</output><input type="range" min={0} max={1} step={.01} value={element.opacity} onChange={e=>prop("opacity",Number(e.target.value))}/></label>}
         <details className="studio-details"><summary>Blending</summary><label className="editor-field">Blend mode<select value={element.blendMode||'source-over'} onChange={e=>prop('blendMode',e.target.value)}>{BLEND_MODES.map(mode=><option key={mode} value={mode}>{mode==='source-over'?'Normal':mode[0].toUpperCase()+mode.slice(1)}</option>)}</select></label></details>

@@ -1,53 +1,10 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import Link from "next/link";
 import { DesignPreview } from "./design-preview";
 import { Icon } from "@/components/ui/icon";
-import {
-  formatDemoPrice,
-  validateDemoPrice,
-} from "@/lib/design-document/demo-price";
-const formats = [
-  {
-    id: "facebook",
-    name: "Facebook ad",
-    tone: "electric",
-    format: "square",
-    badge: "NEW ARRIVAL",
-  },
-  {
-    id: "instagram",
-    name: "Instagram post",
-    tone: "pink",
-    format: "square",
-    badge: "FIND YOUR SOUND",
-  },
-  {
-    id: "story",
-    name: "Instagram story",
-    tone: "blue",
-    format: "story",
-    badge: "NEW ARRIVAL",
-  },
-  {
-    id: "flyer",
-    name: "Promotional flyer",
-    tone: "sunset",
-    format: "portrait",
-    badge: "BIG SALE",
-  },
-];
 export function ConnectedDemo() {
-  const [price, setPrice] = useState("950");
-  const [revision, setRevision] = useState(0);
   const stage = useRef(null);
-  const displayPrice = formatDemoPrice(price);
-  function changePrice(value) {
-    if (validateDemoPrice(value) && value !== price) {
-      setPrice(value);
-      setRevision((old) => old + 1);
-    }
-  }
   function move(event) {
     if (
       !window.matchMedia(
@@ -98,7 +55,7 @@ export function ConnectedDemo() {
             </a>
           </div>
           <p className="preview-caption">
-            Explore the free local design studio. Cloud accounts coming soon.
+            Comvexa Beta · Explore the studio as we continue improving it.
           </p>
           <div className="hero-benefits">
             <div>
@@ -154,69 +111,22 @@ export function ConnectedDemo() {
           </span>
         </div>
       </section>
-      <section
-        id="connected"
-        className="demo-bar wrap entrance entrance-three"
-        aria-labelledby="demo-title"
-      >
-        <div className="demo-intro">
-          <h2 id="demo-title">Connected Designs in Action</h2>
-          <p>
-            Change the price once.
-            <br />
-            Watch every preview follow.
-          </p>
-          <span className="demo-label">LIVE FRONTEND DEMONSTRATION</span>
+      <section id="connected" className="creative-starts wrap entrance entrance-three" aria-labelledby="starts-title">
+        <div className="creative-starts-intro">
+          <span className="creative-pill"><Icon name="spark" /> A place for every idea</span>
+          <h2 id="starts-title">What will you <span className="gradient-text">create today?</span></h2>
+          <p>Start with a blank canvas, find a template you love, or bring a whole collection together.</p>
         </div>
-        <div className="demo-control">
-          <label htmlFor="demo-price">
-            Product Price <span>PHP</span>
-          </label>
-          <div className="demo-input">
-            <span aria-hidden="true">₱</span>
-            <input
-              id="demo-price"
-              type="number"
-              inputMode="numeric"
-              min="0"
-              max="999999"
-              step="1"
-              value={price}
-              onChange={(event) => changePrice(event.target.value)}
-              aria-describedby="demo-help"
-            />
-          </div>
-          <div id="demo-help" className="demo-actions">
-            <button type="button" onClick={() => changePrice("850")}>
-              Try ₱850 <span aria-hidden="true">↗</span>
-            </button>
-            <button type="button" onClick={() => changePrice("950")}>
-              Reset
-            </button>
-          </div>
+        <div className="creative-starts-grid">
+          {[
+            {title:'Make it yours',description:'A fresh canvas for your next big idea.',href:'/dashboard/start',concept:'fashion',label:'Start a design'},
+            {title:'Find your starting point',description:'Explore editable designs and add your own touch.',href:'/dashboard/templates',concept:'travel',label:'Browse templates'},
+            {title:'Think bigger',description:'Create a coordinated set for your story.',href:'/dashboard/packages',concept:'food',label:'Create a design package'},
+          ].map(item=><Link className="creative-start-card" key={item.href} href={item.href}>
+            <div className="creative-start-preview" aria-hidden="true"><DesignPreview concept={item.concept} format="portrait" /></div>
+            <div><h3>{item.title}</h3><p>{item.description}</p><span>{item.label} <Icon name="arrow" /></span></div>
+          </Link>)}
         </div>
-        <span className="demo-arrow" aria-hidden="true">
-          <Icon name="arrow" />
-        </span>
-        <div className="demo-previews">
-          {formats.map((item) => (
-            <div className="mini-design" key={item.id}>
-              <DesignPreview
-                {...item}
-                price={displayPrice}
-                revision={revision}
-              />
-              <span className="mini-check" aria-hidden="true">
-                <Icon name="check" />
-              </span>
-              <span className="mini-format">{item.name}</span>
-            </div>
-          ))}
-        </div>
-        <p className="sr-only" aria-live="polite">
-          All connected demonstration designs now show {displayPrice}. This
-          illustration is not saved.
-        </p>
       </section>
     </>
   );

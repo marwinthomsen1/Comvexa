@@ -1,0 +1,1 @@
+export async function onlineRequest(path,body){const response=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(55000),...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})}),value=await response.json();if(!response.ok)throw Error(value.error||'The online tool could not complete this request.');return value;}

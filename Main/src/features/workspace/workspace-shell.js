@@ -7,17 +7,20 @@ import { usePathname } from "next/navigation";
 import { Brand } from "@/components/layout/brand";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { StudioIcon as Icon } from "@/components/ui/studio-icon";
+import ToolSearch from "./tool-search";
+import {TOOL_DIRECTORY} from "@/lib/workspace-ui/tool-directory";
 import { WorkspaceProvider } from "./workspace-provider";
 const links = [
  ["/dashboard", "Home", "grid", "Your creative overview"],
  ["/dashboard/designs", "My Designs", "image", "Every idea, in one place"],
  ["/dashboard/templates", "Templates", "spark", "A little head start"],
- ["/dashboard/packages", "Design Packages", "layers", "One idea. Every format."],
+ ["/dashboard/tools", "Creative Tools", "palette", "Find everything in one place"],
  ["/dashboard/campaigns", "Campaigns", "link", "Keep it all connected"],
+ ["/dashboard/planner", "Content Planner", "calendar", "Plan your next post"],
 ];
 export function WorkspaceShell({ children }) {
   const pathname = usePathname();
-  const pageTitle = pathname === "/dashboard" ? "Overview" : pathname.startsWith("/dashboard/connected") ? "Campaigns" : links.find(([href])=>href!=="/dashboard"&&pathname.startsWith(href))?.[1] || ({settings:"Settings",backups:"Account & recovery",start:"Guided creation",projects:"Projects"}[pathname.split("/")[2]]) || "Workspace";
+  const pageTitle = pathname === "/dashboard" ? "Overview" : pathname.startsWith("/dashboard/connected") ? "Campaigns" : links.find(([href])=>href!=="/dashboard"&&pathname.startsWith(href))?.[1] || TOOL_DIRECTORY.find(t=>pathname.startsWith(t.href.split("?")[0])&&t.href.split("?")[0]!=="/dashboard/designs")?.name || ({billing:"My package",settings:"Settings",backups:"Account & recovery",start:"Guided creation",projects:"Projects"}[pathname.split("/")[2]]) || "Workspace";
   return (
     <WorkspaceProvider>
       <div className="workspace-shell">
@@ -39,7 +42,7 @@ export function WorkspaceShell({ children }) {
                   (
                     href === "/dashboard"
                       ? pathname === href
-                      : pathname.startsWith(href) || (href === "/dashboard/campaigns" && pathname.startsWith("/dashboard/connected/"))
+                      : pathname.startsWith(href) || (href==="/dashboard/tools"&&["/dashboard/import","/dashboard/whiteboards","/dashboard/web-email","/dashboard/ai","/dashboard/teams","/dashboard/connections","/dashboard/packages"].some(p=>pathname.startsWith(p))) || (href === "/dashboard/campaigns" && pathname.startsWith("/dashboard/connected/"))
                   )
                     ? "page"
                     : undefined
@@ -66,10 +69,10 @@ export function WorkspaceShell({ children }) {
           <header className="workspace-topbar">
             <div className="topbar-location"><span className="topbar-mark" aria-hidden="true"><Icon name="spark" size={15}/></span><Link href="/dashboard">Workspace</Link><span className="topbar-divider" aria-hidden="true">/</span><span className="topbar-page">{pageTitle}</span></div>
             <div className="topbar-actions">
-              <Link href="/dashboard/templates" className="topbar-inspiration"><Icon name="spark" size={14}/><span>Find inspiration</span></Link>
+              <ToolSearch/><Link href="/dashboard/templates" className="topbar-inspiration"><Icon name="spark" size={14}/><span>Find inspiration</span></Link>
               <span className="topbar-action-divider" aria-hidden="true"/>
               <ThemeToggle />
-              <details className="workspace-account"><summary><span className="topbar-avatar"><Icon name="user" size={15}/></span><span className="topbar-account-label">My account</span><Icon name="chevron" size={12}/></summary><div><span className="topbar-menu-label">YOUR COMVEXA SPACE</span><Link href="/dashboard/settings"><Icon name="user" size={15}/> Profile & settings</Link><Link href="/dashboard/backups"><Icon name="save" size={15}/> Backups & recovery</Link><Link href="/dashboard/projects"><Icon name="folder" size={15}/> Organize projects</Link><Link href="/dashboard/start"><Icon name="spark" size={15}/> Guided creation</Link></div></details>
+              <details className="workspace-account"><summary><span className="topbar-avatar"><Icon name="user" size={15}/></span><span className="topbar-account-label">My account</span><Icon name="chevron" size={12}/></summary><div><span className="topbar-menu-label">YOUR COMVEXA SPACE</span><Link href="/dashboard/billing"><Icon name="spark" size={15}/> My package & billing</Link><Link href="/dashboard/settings"><Icon name="user" size={15}/> Profile & settings</Link><Link href="/dashboard/backups"><Icon name="save" size={15}/> Backups & recovery</Link><Link href="/dashboard/projects"><Icon name="folder" size={15}/> Organize projects</Link><Link href="/dashboard/start"><Icon name="spark" size={15}/> Guided creation</Link></div></details>
             </div>
           </header>
           <main id="main-content" className="workspace-main">

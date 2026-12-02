@@ -24,7 +24,7 @@ export function createSyncEngine({transport,read=readAccountRecords,write=writeA
   const current=await read(),now=await packEntries(current.records),start=new Map(packed.manifest.entries.map(e=>[e.key,entrySignature(e)])),later=new Map(now.manifest.entries.map(e=>[e.key,entrySignature(e)])),finalRecords=new Map(mergedRecords.map(r=>[r.key,r])),latest=new Map(current.records.map(r=>[r.key,r]));
   for(const key of new Set([...start.keys(),...later.keys()]))if(start.get(key)!==later.get(key)){if(latest.has(key))finalRecords.set(key,latest.get(key));else finalRecords.delete(key);}
   const final=[...finalRecords.values()],finalPacked=await packEntries(final),meta={...current.meta,manifest:plan.manifest,revision,lastSaved:new Date().toISOString()};
-  if(signature(finalPacked.manifest)!==signature(now.manifest))await write(final,meta,{expectedGeneration:current.generation,recovery:resolution?current.records:null});
+  if(signature(finalPacked.manifest)!==signature(now.manifest))await write(final,meta,{expectedGeneration:current.generation,expectedSettings:current.records.filter(r=>r.key.startsWith('settings/')).map(r=>[r.key.slice(9),r.value]),recovery:resolution?current.records:null});
   else await checkpoint(meta);
   const pending=signature(finalPacked.manifest)!==signature(plan.manifest),status={state:pending?'pending':'saved',message:pending?'New changes are waiting to save.':'Saved to your account',at:meta.lastSaved,cached:true};onStatus(status);return status;
  }

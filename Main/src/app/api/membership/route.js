@@ -1,0 +1,6 @@
+import {membershipSession,readMembership,membershipResult} from '@/lib/billing/server';
+import {privateJSON} from '@/lib/auth/server';
+import {cloudConfig,trustedWrite,readBoundedJSON} from '@/lib/auth/config';
+import {validatePlanChoice} from '@/lib/billing/plans';
+export async function GET(){try{const session=await membershipSession();if(!session)return privateJSON({error:'Sign in to view your package.'},401);return privateJSON(membershipResult(await readMembership(session.client)));}catch(e){return privateJSON({error:e.message},503);}}
+export async function POST(request){if(!trustedWrite(request,cloudConfig()))return privateJSON({error:'Untrusted request.'},403);try{const session=await membershipSession();if(!session)return privateJSON({error:'Sign in to choose a package.'},401);let choice;try{choice=validatePlanChoice(await readBoundedJSON(request,1024));}catch(e){return privateJSON({error:e.message},400);}await readMembership(session.client);const {data,error}=await session.client.rpc('choose_membership',{chosen_plan:choice.plan,chosen_interval:choice.interval});if(error)throw Error('Package choice could not be saved.');return privateJSON(membershipResult(data));}catch(e){return privateJSON({error:e.message},503);}}

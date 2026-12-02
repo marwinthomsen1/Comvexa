@@ -1,0 +1,2 @@
+export function presentationDelay(seconds,transition){if(!Number.isFinite(seconds)||seconds<3||seconds>60)throw Error('Choose a slide interval from 3 to 60 seconds.');const duration=transition?.duration||0,delay=transition?.delay||0;return Math.max(seconds,duration+delay+1)*1000;}
+export function nextPresentationIndex(index,count,loop=false){if(!Number.isInteger(index)||!Number.isInteger(count)||count<1||index<0||index>=count)throw Error('Invalid presentation position.');return index+1<count?index+1:loop?0:null;}

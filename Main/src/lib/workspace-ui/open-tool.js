@@ -1,0 +1,1 @@
+export async function toolDestination(tool){if(!tool.studioTool)return tool.href;const [{designStore},{newDesign}]=await Promise.all([import('../editor/store.js'),import('../editor/document.js')]);const id=crypto.randomUUID();await designStore.save(id,newDesign(`Untitled ${tool.name}`,1600,1000),0);return `/editor/${id}?tool=${encodeURIComponent(tool.studioTool)}`;}

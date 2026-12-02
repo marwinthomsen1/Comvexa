@@ -1,7 +1,7 @@
 export const site = {
   name: "Comvexa",
   description:
-    "Create once. Use everywhere. A creative platform in development for coordinated designs and connected content.",
+    "Create once. Use everywhere. A creative platform in beta for coordinated designs and connected content.",
   developer: "Marwin Thomsen",
   locale: "en-PH",
   currency: "PHP",

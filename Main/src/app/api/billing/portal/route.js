@@ -1,0 +1,5 @@
+import {membershipSession,readMembership} from '@/lib/billing/server';
+import {billingConfig,paddleRequest} from '@/lib/billing/paddle';
+import {privateJSON} from '@/lib/auth/server';
+import {cloudConfig,trustedWrite} from '@/lib/auth/config';
+export async function POST(request){if(!trustedWrite(request,cloudConfig()))return privateJSON({error:'Untrusted request.'},403);try{const session=await membershipSession();if(!session)return privateJSON({error:'Sign in first.'},401);const config=billingConfig();if(!config)throw Error('Paddle billing is not connected.');const membership=await readMembership(session.client);if(!/^ctm_[a-z0-9]+$/.test(membership.customer_id||''))throw Error('No paid subscription is linked to this account.');const portal=await paddleRequest(config,`/customers/${membership.customer_id}/portal-sessions`,{});const url=portal?.urls?.general?.overview;const parsed=new URL(url);if(parsed.protocol!=='https:'||!['https://customer-portal.paddle.com','https://sandbox-customer-portal.paddle.com'].includes(parsed.origin))throw Error('Invalid billing portal address.');return privateJSON({url});}catch(e){return privateJSON({error:e.message},503);}}

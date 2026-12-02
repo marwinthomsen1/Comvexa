@@ -12,3 +12,8 @@ coverage/
 
 # Full-resolution QA exports are retained locally; optimized thumbnails and review sheets are tracked.
 /docs/template-review/exports/
+
+# Generated from the pinned pdfjs-dist dependency by postinstall/prebuild.
+/public/vendor/pdf.worker.min.mjs
+
+/public/vendor/pdfjs/

@@ -21,6 +21,7 @@ import {fillAttributes} from '@/lib/editor/fills';
 import {motionFrame} from '@/lib/editor/motion';
 import {arcPath,displayText} from "@/lib/typography/layout";
 import { textStyleAttributes } from "@/lib/typography/style";
+import {chartSlicePath} from '@/lib/editor/chart-slices';
 import { graphicPathAttributes } from "@/lib/elements/render";
 import { flushSync } from "react-dom";
 import {
@@ -143,6 +144,7 @@ function Element({
       />
     );
   if(e.drawing)return <Group {...props}>{drawingPaths(e).map((attrs,i)=><Path key={i} {...attrs}/>)}</Group>;
+  if(e.chartSlice)return <Path {...props} {...fillAttributes(e)} data={chartSlicePath(e)} fill={e.fill} stroke={e.stroke} strokeWidth={e.strokeWidth}/>;
   if (e.graphicKind)
     return <Group {...props}><Path {...graphicPathAttributes(e)} /></Group>;
   if (e.type === "ellipse")

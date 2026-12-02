@@ -1,4 +1,10 @@
+import {validateChartSlice} from './chart-slices.js';
 import {validateVideo,validateTiming} from "../video/document.js";
+import {validateChart} from './chart-data.js';
+import {validateTable} from './table-data.js';
+import {qrURL} from './qr-data.js';
+import {validateFlowSource} from './flow-source.js';
+import {validateSheetSource} from './sheet-source.js';
 import {validateTextLayout} from "../typography/layout.js";
 import {validateDrawing,validateFill,validateAnimation,validateBlend} from "./creative-properties.js";
 import {validatePagedDocument} from "./pages.js";
@@ -219,7 +225,12 @@ export function validateDocument(value) {
       });
     }
     for(const ref of ['photoOriginalAssetId','photoCutoutAssetId'])if(e[ref]!==undefined&&e[ref]!==null){requireValue(e.type==='image'&&typeof e[ref]==='string'&&!!assets[e[ref]],'Preserved photo source is missing.');out[ref]=e[ref];}
+    if(e.chartSlice!==undefined){requireValue(value.schemaVersion===2&&e.type==='rect'&&!e.drawing&&!e.graphicKind,'Chart slices require a v2 shape.');out.chartSlice=validateChartSlice(e.chartSlice);}
+    if(e.chartData!==undefined){requireValue(value.schemaVersion===2&&e.type==='rect','Chart data requires a v2 rectangle.');out.chartData=validateChart(e.chartData);}
+    if(e.tableData!==undefined){requireValue(value.schemaVersion===2&&e.type==='rect','Table data requires a v2 rectangle.');out.tableData=validateTable(e.tableData);}
+    if(e.qrURL!==undefined){requireValue(value.schemaVersion===2&&e.type==='image','QR codes require a v2 image.');out.qrURL=qrURL(e.qrURL);}
     if(e.timing!==undefined&&e.timing!==null)out.timing=validateTiming(e.timing);
+    if(e.caption!==undefined){requireValue(value.schemaVersion===2&&e.type==='text'&&e.caption===true&&out.timing,'Captions need timed v2 text.');out.caption=true;}
     if(e.textLayout!==undefined&&e.textLayout!==null){requireValue(e.type==='text'&&value.schemaVersion===2,'Text layout requires v2 text.');out.textLayout=validateTextLayout(e.textLayout);}
     if(e.drawing!==undefined){requireValue(value.schemaVersion===2&&e.type==='rect'&&!e.graphicKind,'Drawing requires a v2 stroke.');out.drawing=validateDrawing(e.drawing);}
     if(e.fillEffect!==undefined&&e.fillEffect!==null){requireValue(value.schemaVersion===2&&['rect','ellipse'].includes(e.type)&&!e.drawing,'Fill effects require a v2 shape.');out.fillEffect=validateFill(e.fillEffect);}
@@ -301,8 +312,11 @@ export function validateDocument(value) {
     ),
     bindings: [],
     ...(provenance ? { provenance } : {}),
+    ...(value.flowSource!==undefined?{flowSource:validateFlowSource(value.flowSource)}:{}),
+    ...(value.sheetSource!==undefined?{sheetSource:validateSheetSource(value.sheetSource)}:{}),
     ...(value.video?{video:validateVideo(value.video)}:{}),
   };
+  if(result.video)requireValue(elements.every(e=>!e.caption||e.timing.end<=result.video.duration+.001),'A caption ends after the video. Adjust its timing before shortening the project.');
   requireValue(
     new TextEncoder().encode(JSON.stringify(result)).byteLength <= MAX_BYTES,
     "Design exceeds the 20 MB local/portable limit.",

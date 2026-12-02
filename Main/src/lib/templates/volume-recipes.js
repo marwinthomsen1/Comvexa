@@ -1,6 +1,7 @@
 import {briefs,volumeTemplates} from './volume-two.js';
-import photos from '../creative/photo-library.json' with {type:'json'};
+import allPhotos from '../creative/photo-library.json' with {type:'json'};
 import {CURATED_SIZES} from './curated-catalog.js';
+const photos=allPhotos.filter(p=>p.collection!=='edition-2026');
 const palettes=[['#102c2c','#fff8e8','#d9ed8e','#294e49'],['#fff7e8','#3c241f','#c24d2f','#eed9c3'],['#182449','#f8f5eb','#e5b85c','#2d3b63'],['#f3e9f5','#35234d','#9160a9','#dfcbe6'],['#f9efdf','#133d38','#39816d','#dfebd1']];
 export function volumeRecipe(id){const t=volumeTemplates.find(t=>t.id===id);if(!t)throw Error('Template not found.');const b=briefs.find(b=>b.slug===t.brief),H=1000*CURATED_SIZES[t.ratio].height/CURATED_SIZES[t.ratio].width,L=t.layout,margin=48+(b.index%4)*4,commands=[];
  const T=(v,x,y,w,h,size=56,font='sans',color='i',align='left',weight='bold')=>commands.push(['t',v,x,y,w,h,size,font,color,align,weight]);

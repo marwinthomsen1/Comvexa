@@ -4,7 +4,7 @@ import nextPlugin from "@next/eslint-plugin-next";
 import globals from "globals";
 
 export default defineConfig([
-  globalIgnores([".next/**", "out/**", "build/**"]),
+  globalIgnores([".next/**", "out/**", "build/**", "public/vendor/**"]),
   js.configs.recommended,
   {
     files: ["**/*.{js,mjs}"],

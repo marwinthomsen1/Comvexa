@@ -1,0 +1,21 @@
+export const TOOL_DIRECTORY=[
+ {id:'import',name:'Import files',description:'Review PDF pages or SVG artwork, then create a new design.',group:'Create',icon:'upload',href:'/dashboard/import',keywords:'pdf svg import file vector'},
+ {id:'design',name:'Design studio',description:'Create graphics, presentations, documents, spreadsheets, charts and video.',group:'Create',icon:'palette',href:'/dashboard/designs?create=1',keywords:'editor photo video presentation document spreadsheet sheets audio captions charts qr tables'},
+ {id:'documents',name:'Documents',description:'Write reports, letters and notes with automatic page layout.',group:'Create',icon:'type',href:'/dashboard/designs?create=1',studioTool:'Documents',keywords:'document writer text report letter'},
+ {id:'sheets',name:'Spreadsheets',description:'Work with cells, formulas and editable table designs.',group:'Create',icon:'grid',href:'/dashboard/designs?create=1',studioTool:'Spreadsheet',keywords:'sheet numbers formula csv workbook'},
+ {id:'charts',name:'Charts & data',description:'Turn your numbers into editable bar, column, line, pie and donut charts.',group:'Create',icon:'shapes',href:'/dashboard/designs?create=1',studioTool:'Charts',keywords:'data graph visualization'},
+ {id:'music',name:'Music library',description:'Find a soundtrack with 400 CC0 songs, previews and one-click audio tracks.',group:'Create',icon:'audio',href:'/dashboard/designs?create=1',studioTool:'Audio',keywords:'music song soundtrack public domain cc0 lo-fi piano'},
+ {id:'video',name:'Video & audio',description:'Add clips, sound and captions on a spacious timeline.',group:'Create',icon:'video',href:'/dashboard/designs?create=1',studioTool:'Video',keywords:'video audio captions timeline'},
+ {id:'templates',name:'Templates',description:'Find an editable starting point and make it yours.',group:'Create',icon:'spark',href:'/dashboard/templates',keywords:'social poster resume invitation'},
+ {id:'whiteboards',name:'Whiteboards',description:'Collect ideas with notes, shapes and connected diagrams.',group:'Create',icon:'shapes',href:'/dashboard/whiteboards',keywords:'brainstorm flowchart sticky notes'},
+ {id:'web-email',name:'Websites & email',description:'Build sections, preview on mobile, and export HTML.',group:'Create',icon:'grid',href:'/dashboard/web-email',keywords:'website landing page email newsletter html'},
+ {id:'ai',name:'AI writing',description:'Draft, rewrite, shorten or explore ideas with AI.',group:'Create',icon:'spark',href:'/dashboard/ai',keywords:'ai magic write copy caption brainstorm'},
+ {id:'packages',name:'Design packages',description:'Keep matching designs together across formats.',group:'Organize',icon:'layers',href:'/dashboard/packages',keywords:'brand bulk connected campaign'},
+ {id:'planner',name:'Content planner',description:'Plan posts, link designs, and export calendar reminders.',group:'Organize',icon:'calendar',href:'/dashboard/planner',keywords:'calendar social schedule caption'},
+ {id:'campaigns',name:'Campaigns',description:'Organize matching designs and creative projects.',group:'Organize',icon:'link',href:'/dashboard/campaigns',keywords:'project folder launch'},
+ {id:'teams',name:'Shared boards',description:'Share a whiteboard with a teammate and save revisions.',group:'Collaborate',icon:'user',href:'/dashboard/teams',keywords:'team share collaborate board review'},
+ {id:'billing',name:'My package & billing',description:'View your launch gift, access and Paddle subscription.',group:'Workspace',icon:'spark',href:'/dashboard/billing',keywords:'package plan subscription payment pricing founder free year'},
+ {id:'backups',name:'Backups & recovery',description:'Protect your work and restore saved designs.',group:'Workspace',icon:'save',href:'/dashboard/backups',keywords:'account sync backup history restore'},
+ {id:'connections',name:'Connections',description:'See which online services are ready to use.',group:'Workspace',icon:'settings',href:'/dashboard/connections',keywords:'provider ai email publishing setup integration'},
+];
+export function findTools(query=''){const words=query.trim().toLowerCase().split(/\s+/).filter(Boolean);return TOOL_DIRECTORY.filter(t=>words.every(w=>`${t.name} ${t.description} ${t.group} ${t.keywords}`.toLowerCase().includes(w)));}

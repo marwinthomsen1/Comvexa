@@ -1,4 +1,5 @@
 "use client";
+import {FeatureGate} from '@/features/billing/membership-provider';
 import {accountStorage} from "@/lib/cloud/account-scope";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -10,6 +11,7 @@ import useCanvasNavigation from './workspace/canvas-navigation';
 import ToolNavigation from './workspace/tool-navigation';
 import StudioViewMenu from './workspace/studio-view-menu';
 import './workspace/studio-refresh.css';
+import LibraryHero,{hasLibraryHero} from './library-hero';
 import ResizeGrip from './workspace/resize-grip';
 import CommandPalette from './workspace/command-palette';
 import ContextToolbar from './workspace/context-toolbar';
@@ -41,6 +43,15 @@ import {
 import { ensureDocumentFonts } from "@/lib/typography/fonts";
 const ElementLibrary=dynamic(()=>import("./element-library"),{loading:()=> <p role="status">Opening tools…</p>});
 const TextLibrary=dynamic(()=>import("./text-library"),{loading:()=> <p role="status">Opening tools…</p>});
+const ChartPanel=dynamic(()=>import('./chart-panel'),{loading:()=> <p role="status">Opening charts…</p>});
+const Presentation=dynamic(()=>import('./presentation'),{ssr:false});
+const SpeakerNotes=dynamic(()=>import('./speaker-notes'));
+const TablePanel=dynamic(()=>import('./table-panel'));
+const QRPanel=dynamic(()=>import('./qr-panel'));
+const CaptionPanel=dynamic(()=>import('@/features/video/caption-panel'));
+const DocumentWriter=dynamic(()=>import('./document-writer'),{ssr:false});
+const Spreadsheet=dynamic(()=>import('./spreadsheet'),{ssr:false});
+const SpreadsheetStart=dynamic(()=>import('./spreadsheet-start'));
 const TemplatePicker=dynamic(()=>import("./template-picker"),{loading:()=> <p role="status">Opening tools…</p>});
 import CreativeTools from "@/features/premium/creative-tools";
 import VideoPanel from '@/features/video/video-panel';
@@ -56,7 +67,7 @@ import PrecisionTools,{DEFAULT_PRECISION} from './precision-tools';
 import FillControls from './fill-controls';
 import AnimationTools from './animation-tools';
 import {layoutAction} from '@/lib/editor/layout-actions';
-import {pageSnapshots,switchPage,addPage,removePage,renamePage,reorderPage,allElements,mapAllElements} from "@/lib/editor/pages";
+import {pageSnapshots,switchPage,addPage,removePage,renamePage,reorderPage,allElements,mapAllElements,setPageNotes} from "@/lib/editor/pages";
 import {smartResize,generateVariations,applyDesignTheme} from "@/lib/editor/smart-create";
 import { insertLibraryElement } from "@/lib/elements/insert";
 import DesignCanvas from "./design-canvas";
@@ -133,6 +144,9 @@ export default function Editor() {
       autoSaveTimer.current = setTimeout(() => save(latest.current), 800);
   }
   const [cropId, setCropId] = useState(null);
+  const [presentation,setPresentation]=useState(null);
+  const [writer,setWriter]=useState(null),[writerDraft,setWriterDraft]=useState(null);
+  const [sheet,setSheet]=useState(null),[sheetDraft,setSheetDraft]=useState(null);
   const [comparePhotoId,setComparePhotoId] = useState(null);
   const [panel, setPanel] = useState("selection");
   const [hasUpgradeBackup, setHasUpgradeBackup] = useState(false);
@@ -165,7 +179,9 @@ export default function Editor() {
   const {value:workspace,update:setWorkspace,error:workspaceError}=useWorkspacePreferences();
   const compactTools=workspace.compact;
   const [focusMode,setFocusMode]=useState(false),[searchOpen,setSearchOpen]=useState(false),[propertyRequest,setPropertyRequest]=useState(null),[creativeRequest,setCreativeRequest]=useState(null),[clipRequest,setClipRequest]=useState(null);
+  useEffect(()=>{if(!focusMode)return;const exit=e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!e.target?.closest?.('dialog')&&!cropId&&!editId){setFocusMode(false);}};window.addEventListener('keydown',exit);return()=>window.removeEventListener('keydown',exit);},[focusMode,cropId,editId]);
   const initialVideoMode=useRef(false);
+  const [playbackTimelineOpen,setPlaybackTimelineOpen]=useState(false);
   const [videoTime,setVideoTime]=useState(0),[videoPreview,setVideoPreview]=useState(false),[videoClip,setVideoClip]=useState(null),[videoSection,setVideoSection]=useState(false);
   const [drawingSettings,setDrawingSettings]=useState(DEFAULT_DRAWING),[precision,setPrecision]=useState(DEFAULT_PRECISION),[motionPreview,setMotionPreview]=useState(0);
   const [multiSelect, setMultiSelect] = useState(false),
@@ -174,9 +190,14 @@ export default function Editor() {
   useEffect(()=>{if(!doc)return;if(!initialVideoMode.current){initialVideoMode.current=true;if(doc.video){setTab('Video');setVideoPreview(true);}}if(doc.video)setVideoTime(t=>Math.min(t,doc.video.duration));if(videoClip&&!doc.video?.[videoClip.key]?.some(c=>c.id===videoClip.id))setVideoClip(null);},[doc?.video]);
   const navigation=useCanvasNavigation({viewport,doc,zoom,setZoom,enabled:!videoPreview,blocked:()=>!!editId||!!cropId||tab==='Drawing'||gestureActive.current,onGesture:gestureChanged});
   function inspect(section='more'){setPropertyRequest({section,elementId:selected,token:Date.now()});openPanel();}
+  function startPresentation(){
+    if(cropId||editId||gestureActive.current){setError('Finish the current edit before presenting.');return;}
+    if(latest.current.video){setError('Use video preview for video projects. Present is for static pages.');return;}
+    setPresentation(validateDocument(latest.current));setMobile('');
+  }
   function runCommand(action){
     if(gestureActive.current){setError('Finish the current canvas gesture first.');return;}
-    if(action.workspace){if(action.workspace==='save')save(latest.current);if(action.workspace==='preview'){setPreview(v=>!v);setMobile('');}if(action.workspace==='focus')setFocusMode(v=>!v);if(action.workspace==='fit')navigation.fit();if(action.workspace==='actual')navigation.zoomTo(1);return;}
+    if(action.workspace){if(action.workspace==='present')startPresentation();if(action.workspace==='save')save(latest.current);if(action.workspace==='preview'){setPreview(v=>!v);setMobile('');}if(action.workspace==='focus')setFocusMode(v=>!v);if(action.workspace==='fit')navigation.fit();if(action.workspace==='actual')navigation.zoomTo(1);return;}
     if(action.add){navigation.setHand(false);try{const base=latest.current,e=makeElement(action.add,crypto.randomUUID());Object.assign(e,action.add==='text'?{text:'Add a heading',fontSize:Math.min(76,base.canvas.width*.08),width:Math.min(600,base.canvas.width*.8),height:Math.min(200,base.canvas.height*.3)}:{width:base.canvas.width*.3,height:base.canvas.height*.25});e.x=(base.canvas.width-e.width)/2;e.y=(base.canvas.height-e.height)/2;if(apply(addElement(base,e))){setSelected(e.id);setPanel('selection');setVideoPreview(false);}}catch(e){setError(e.message);}return;}
     if(action.creative){openTool('Creative Tools');setCreativeRequest({id:action.creative,token:Date.now()});return;}
     if(action.photo){if(element?.type!=='image'||element.locked){setError('Select an unlocked photo first.');return;}if(action.photo==='crop'){setCropId(element.id);setEditId(null);setMobile('');setVideoPreview(false);}else{setPhotoRequest({section:action.photo,elementId:element.id,token:Date.now()});openPanel();}return;}
@@ -752,6 +773,22 @@ export default function Editor() {
   function updateVideo(video){const checked=validateVideo(video);return apply({...latest.current,video:checked});}
   function enableVideo(video,size=null){const current=latest.current;if(current.pages?.length>1)throw Error('Video editing currently uses one page. Export this page as an animation, or create a single-page video design.');const checked=validateVideo(video);const next=size?smartResize(current,size[0],size[1]).document:current;if(apply({...next,video:checked})){setDimensions(next.canvas);setVideoTime(0);setTab('Uploads');setMobile('tools');}}
   async function uploadVideoMedia(file,replaceClip=null){const base=latest.current;if(base.pages?.length>1)throw Error('Create a single-page video project before adding video or audio.');const {id:mediaId,metadata}=await importMedia(file);const current=latest.current,video=current.video||blankVideo(10),media={...video.media,[mediaId]:metadata};let next={...video,media};if(replaceClip){if(metadata.kind!=='video')throw Error('Choose a video file to replace this clip.');next.clips=video.clips.map(c=>c.id===replaceClip.id?{...c,mediaId,in:0,out:Math.min(metadata.duration,c.out-c.in)}:c);}if(!apply({...current,video:validateVideo(next)}))throw Error('Media was persisted but could not be added to this document.');setVideoPreview(false);setStatus('Original media saved in this browser');}
+  async function addLibraryMusic(track,duration,signal){
+    const {musicFile}=await import('@/lib/video/music-library');
+    const base=latest.current;
+    if(base.pages?.length>1)throw Error('Music currently uses a single-page design. Create a single-page project first.');
+    const video=validateVideo(base.video||blankVideo(duration));
+    if(video.audio.length>=8||Object.keys(video.media).length>=20)throw Error('Remove an unused source or audio clip before adding another song.');
+    const file=await musicFile(track,signal);
+    if(signal?.aborted)throw new DOMException('Cancelled','AbortError');
+    const {id:mediaId,metadata}=await importMedia(file);
+    if(signal?.aborted)throw new DOMException('Cancelled','AbortError');
+    const current=latest.current;if(current.pages?.length>1)throw Error('Music currently uses a single-page design.');
+    const next=current.video||blankVideo(duration),start=Math.max(0,Math.min(videoTime,next.duration-.05)),clip=newClip(mediaId,metadata,start,next.duration);
+    initialVideoMode.current=true;
+    if(!updateVideo({...next,media:{...next.media,[mediaId]:metadata},audio:[...next.audio,clip]}))throw Error('Song could not be added to this design.');
+    setVideoClip({key:'audio',id:clip.id});setVideoPreview(false);setStatus('Song added to your audio timeline');
+  }
   function addTimelineMedia(mediaId){try{const current=latest.current,video=current.video,m=video.media[mediaId],key=m.kind==='video'?'clips':'audio',start=key==='clips'?Math.max(0,...video.clips.map(clipEnd)):Math.min(videoTime,video.duration-.05);if(video.duration-start<.05)throw Error('The timeline is full. Increase its duration or trim a clip.');const c=newClip(mediaId,m,start,video.duration);if(updateVideo({...video,[key]:[...video[key],c]})){setVideoClip({key,id:c.id});setVideoTime(start);setTab(key==='audio'?'Audio':'Video');setVideoPreview(true);setMobile('');}}catch(e){setError(e.message);}}
   function removeTimelineMedia(mediaId){try{const v=latest.current.video;if([...v.clips,...v.audio].some(c=>c.mediaId===mediaId))throw Error('Remove clips using this source before removing it from the library.');const media={...v.media};delete media[mediaId];updateVideo({...v,media});}catch(e){setError(e.message);}}
   async function videoBackupFile(){try{const {videoBackup}=await import('@/lib/video/backup'),portable=await designStore.portable(latest.current);download(await videoBackup(portable),`${latest.current.name}.comvexa-video.zip`);setStatus('Project and original media backup ready');}catch(e){setError('Media backup failed: '+e.message);}}
@@ -819,6 +856,7 @@ export default function Editor() {
     e.preventDefault();
     await navigateSafely("/dashboard");
   }
+  useEffect(()=>{if(!doc)return;const requested=new URLSearchParams(window.location.search).get('tool');if(STUDIO_TOOLS.some(group=>group.tabs.includes(requested)))openTool(requested);},[id,!!doc]);
   if (!doc)
     return (
       <main className="editor-loading">
@@ -890,11 +928,43 @@ export default function Editor() {
   }
   const sidebar = (
     <>
-      {!['Creative Tools','Video','Audio','Animate'].includes(tab)&&<div className="panel-eyebrow">YOUR CREATIVE TOOLKIT</div>}
-      {!['Creative Tools','Video','Audio','Animate'].includes(tab)&&<h2>{tab==="Resize"?"Resize & create":tab==='Precision'?'Position & guides':tab}</h2>}
+      <LibraryHero tab={tab}/>
+      {!hasLibraryHero(tab)&&!['Creative Tools','Video','Audio','Animate','Spreadsheet'].includes(tab)&&<div className="panel-eyebrow">YOUR CREATIVE TOOLKIT</div>}
+      {!hasLibraryHero(tab)&&!['Creative Tools','Video','Audio','Animate','Spreadsheet'].includes(tab)&&<h2>{tab==="Resize"?"Resize & create":tab==='Precision'?'Position & guides':tab}</h2>}
       {(toolGroup(tab)?.tabs.length||0)>1&&<div className="tool-subnav" role="group" aria-label={`${toolGroup(tab).id} tools`}>{toolGroup(tab).tabs.map(id=><button key={id} aria-pressed={tab===id} onClick={()=>{setTab(id);setCropId(null);setEditId(null);}}>{id==='Resize'?'Resize & styles':id==='Precision'?'Precision':id}</button>)}</div>}
       {tab==='Creative Tools'&&<CreativeTools toolRequest={creativeRequest} doc={doc} element={element} selectedIds={selectedIds} onApply={(next,base)=>{if(latest.current!==base){setError('The design changed. Preview the operation again.');return false;}return apply(next);}} onSelect={id=>{setSelected(id);setVideoPreview(false);setPanel('selection');}} onOpen={nextId=>navigateSafely('/editor/'+nextId)} onError={setError} onTool={kind=>{if(kind==='photos'){openTool('Photos');return;}if(kind==='layout'){openTool('Precision');return;}if(!element||(kind.startsWith('photo')?element.type!=='image':element.type!=='text')){setError(`Select a ${kind.startsWith('photo')?'photo':'text'} layer first.`);return;}if(kind.startsWith('photo'))setPhotoRequest({section:kind==='photo-effects'?'effects':'adjust',elementId:element.id,token:Date.now()});openPanel();}}/>}
       {tab==='Drawing'&&<DrawingTools settings={drawingSettings} onChange={setDrawingSettings} onDone={()=>{setTab('Elements');setMobile('');}}/>}
+      {tab==='Notes'&&<SpeakerNotes doc={doc} onPresent={startPresentation} onChange={(pageId,notes)=>{try{apply(setPageNotes(latest.current,pageId,notes));}catch(e){setError(e.message);}}}/>}
+      {tab==='Documents'&&<section className="data-tool"><p className="editor-small">Write reports, letters and notes with automatic page layout. Headings, paragraphs and lists stay editable.</p><button className="button panel-wide" onClick={()=>{setWriter({source:writerDraft||doc.flowSource,base:latest.current});setMobile('');}}>{doc.flowSource?'Open document writer':'Start writing'}</button><p className="editor-small">The writer opens in a large workspace with a page preview. Save a new design, or update a document created with this tool. Use Download for the existing page PDF export.</p></section>}
+      {tab==='Spreadsheet'&&<SpreadsheetStart source={sheetDraft||doc.sheetSource} onOpen={source=>{setSheet({source,base:latest.current});setMobile('');}}/>}
+      {tab==='Tables'&&<TablePanel doc={doc} selectedIds={selectedIds} onInsert={async(data,replaceId)=>{
+        const {insertTable}=await import('@/lib/editor/tables');
+        const base=latest.current,result=insertTable(base,data,()=>crypto.randomUUID(),replaceId,browserMeasure);
+        await ensureDocumentFonts(result.document);
+        if(latest.current!==base)throw Error('The page changed while preparing the table. Try again.');
+        if(apply(result.document)){setSelectedIds(result.ids);setPanel('selection');setVideoPreview(false);return true;}return false;
+      }}/>}
+      {tab==='QR Codes'&&<QRPanel doc={doc} selectedIds={selectedIds} onInsert={async(preview,replaceId)=>{
+        const {insertQR}=await import('@/lib/editor/qr');
+        const result=insertQR(latest.current,preview.url,preview.asset,()=>crypto.randomUUID(),replaceId);
+        if(apply(result.document)){setSelectedIds(result.ids);setPanel('selection');setVideoPreview(false);return true;}return false;
+      }}/>}
+      {tab==='Captions'&&<CaptionPanel doc={doc} onVideo={()=>openTool('Video')} onPreview={time=>{setVideoTime(Math.min(time,doc.video?.duration||0));setVideoPreview(true);setMobile('');}} onApply={async(cues,base)=>{
+        const {replaceCaptions}=await import('@/lib/video/captions');
+        if(latest.current!==base)throw Error('The design changed. Reopen captions before applying.');
+        const result=replaceCaptions(base,cues,()=>crypto.randomUUID(),browserMeasure);
+        await ensureDocumentFonts(result.document);
+        if(latest.current!==base)throw Error('The design changed while preparing captions. Try again.');
+        if(apply(result.document)){setSelectedIds([]);setVideoPreview(true);setVideoTime(0);return true;}return false;
+      }}/>}
+      {tab==='Charts'&&<ChartPanel doc={doc} selectedIds={selectedIds} onInsert={async(data,replaceId)=>{
+        const {insertChart}=await import('@/lib/editor/charts');
+        const base=latest.current,result=insertChart(base,data,()=>crypto.randomUUID(),replaceId);
+        await ensureDocumentFonts(result.document);
+        if(latest.current!==base)throw Error('The page changed while preparing the chart. Try again.');
+        if(apply(result.document)){setSelectedIds(result.ids);setPanel('selection');setVideoPreview(false);return true;}
+        return false;
+      }}/>}
       {tab==='Precision'&&<><PrecisionTools value={precision} onChange={setPrecision} doc={doc}/><div className="layout-shortcuts">{[['center','Center Everything'],['align','Align Selection'],['distribute','Distribute Evenly'],['tidy','Tidy Layout'],['fit','Fit to Page']].map(([action,label])=><button key={action} onClick={()=>{try{apply(layoutAction(doc,action==='center'?[]:selectedIds,action,precision.margin));}catch(e){setError(e.message);}}}>{label}</button>)}</div><p className="editor-small">Layout actions use the selection, or all unlocked objects. Tidy stacks groups vertically with equal gaps; Fit preserves proportions.</p></>}
       {tab==='Animate'&&<AnimationTools onSelect={id=>{setSelected(id);}} video={!!doc.video} doc={doc} element={element} onPatch={patch=>change(element.id,patch)} onCanvas={patch=>apply({...doc,canvas:{...doc.canvas,...patch}})} onPlay={()=>{setTab('Animate');setEditId(null);setCropId(null);setMobile('');if(doc.video){setVideoPreview(true);setVideoTime(0);}else setMotionPreview(n=>n+1);}}/>}
       {tab === "Text" && <TextLibrary onAdd={kind=>{
@@ -924,7 +994,7 @@ export default function Editor() {
         }catch(e){setError(e.message);}
       }}/>}
       {tab==='Uploads'&&<UploadsPanel doc={doc} onUpload={uploadVideoMedia} onImage={imageFile} onImageReuse={assetId=>{const a=doc.assets[assetId],width=Math.min(600,doc.canvas.width*.8),item={...makeElement('image',crypto.randomUUID()),assetId,width,height:width*a.height/a.width,crop:{x:0,y:0,width:1,height:1}};if(apply(addElement(latest.current,item))){setSelected(item.id);setVideoPreview(false);}}} onAdd={addTimelineMedia} onRemove={removeTimelineMedia} onError={setError} onSourcePreview={()=>setVideoPreview(false)}/>}
-      {(tab==='Video'||tab==='Audio')&&<VideoPanel onUploads={()=>openTool('Uploads')} onToolRequestHandled={()=>setClipRequest(null)} toolRequest={clipRequest} doc={doc} selected={videoClip} onSelect={setVideoClip} audioOnly={tab==='Audio'} onEnable={enableVideo} onVideo={next=>{try{updateVideo(next);}catch(e){setError(e.message);}}} onPreview={()=>{setVideoPreview(true);setVideoSection(false);setMobile('');}} onReplace={(file,c)=>uploadVideoMedia(file,c).catch(e=>setError(e.message))} onError={setError}/>}
+      {(tab==='Video'||tab==='Audio')&&<VideoPanel onAddMusic={addLibraryMusic} onSourcePreview={()=>setVideoPreview(false)} onUploads={()=>openTool('Uploads')} onToolRequestHandled={()=>setClipRequest(null)} toolRequest={clipRequest} doc={doc} selected={videoClip} onSelect={setVideoClip} audioOnly={tab==='Audio'} onEnable={enableVideo} onVideo={next=>{try{updateVideo(next);}catch(e){setError(e.message);}}} onPreview={()=>{setVideoPreview(true);setVideoSection(false);setMobile('');}} onReplace={(file,c)=>uploadVideoMedia(file,c).catch(e=>setError(e.message))} onError={setError}/>}
       {tab === "Elements" && <ElementLibrary onSticker={id=>insertCreative(id,null)} onFrame={id=>insertCreative(null,id)} onInsert={(kind, fill) => {
         try {
           const id = crypto.randomUUID();
@@ -935,7 +1005,7 @@ export default function Editor() {
         } catch(e) { setError(e.message); }
       }} />}
       {tab === "Photos" && <PhotoLibrary onChoose={insertPhoto} busy={photoBusy}/>}
-      {tab === "Resize" && <SmartTools key={doc.activePageId||"single"} doc={doc} onResize={resizeSmart} onVariations={makeVariations} onTheme={smartStyle} onArrange={mode=>{try{const ids=selectedIds.length?selectedIds:doc.elements.filter(e=>!e.locked&&!e.hidden).map(e=>e.id);apply(layoutAction(doc,ids,mode,precision.margin));}catch(e){setError(e.message);}}}/>}
+      {tab === "Resize" && <FeatureGate feature="resize"><SmartTools key={doc.activePageId||"single"} doc={doc} onResize={resizeSmart} onVariations={makeVariations} onTheme={smartStyle} onArrange={mode=>{try{const ids=selectedIds.length?selectedIds:doc.elements.filter(e=>!e.locked&&!e.hidden).map(e=>e.id);apply(layoutAction(doc,ids,mode,precision.margin));}catch(e){setError(e.message);}}}/></FeatureGate>}
       {tab === "Backgrounds" && <>
         <label className="editor-field">Canvas color<input type="color" value={doc.canvas.background} onChange={e=>apply({...doc,canvas:{...doc.canvas,background:e.target.value,fillEffect:null,transparent:false}})}/></label>
         <label className="editor-check"><input type="checkbox" checked={!!doc.canvas.transparent} onChange={e=>apply({...doc,canvas:{...doc.canvas,transparent:e.target.checked}})}/>Transparent background</label>
@@ -1149,7 +1219,7 @@ export default function Editor() {
   return (
     <main
       id="main-content"
-      className={`editor-shell ${preview ? "editor-previewing" : ""} ${compactTools?"compact-tool-navigation":""} workspace-upgrade ${!workspace.leftOpen?'workspace-left-hidden':''} ${!workspace.rightOpen?'workspace-right-hidden':''} ${focusMode?'workspace-focus':''} ${!workspace.showGrid?'studio-grid-hidden':''}`}
+      className={`editor-shell ${preview ? "editor-previewing" : ""} ${compactTools?"compact-tool-navigation":""} workspace-upgrade ${!workspace.leftOpen?'workspace-left-hidden':''} ${!workspace.rightOpen?'workspace-right-hidden':''} ${focusMode?'workspace-focus':''} ${doc?.video&&videoPreview?'studio-playback':''} ${!workspace.showGrid?'studio-grid-hidden':''}`}
       style={{'--studio-control-size':workspace.controlSize/100,'--studio-page-size':workspace.pageSize+'px','--left-panel-width':workspace.leftWidth+'px','--right-panel-width':workspace.rightWidth+'px'}}
     >
       <header className="editor-top">
@@ -1278,7 +1348,7 @@ export default function Editor() {
               <StudioIcon name="close" /> Close tools
             </button>
           )}
-          <div className="workspace-panel-heading"><span>{toolGroup(tab)?.id||tab}</span><button aria-label="Collapse tools panel" onClick={()=>{setWorkspace({leftOpen:false});setMobile('');}}><StudioIcon name="panelLeft"/></button></div>
+          <div className="workspace-panel-heading"><span>{tab==='Spreadsheet'?'Spreadsheet':toolGroup(tab)?.id||tab}</span><button aria-label="Collapse tools panel" onClick={()=>{setWorkspace({leftOpen:false});setMobile('');}}><StudioIcon name="panelLeft"/></button></div>
           {workspaceError&&<p className="editor-small">{workspaceError}</p>}
           {sidebar}
           <ResizeGrip label="Tools panel width" value={workspace.leftWidth} min={210} max={380} onChange={leftWidth=>setWorkspace({leftWidth})}/>
@@ -1290,7 +1360,7 @@ export default function Editor() {
         {!preview && workspace.showControls && <div className="precision-bar"><SelectionControls {...selectionProps} compact/><button className="guides-toggle" aria-pressed={precision.show} onClick={()=>setPrecision(v=>({...v,show:!v.show}))}>Guides {precision.show?'on':'off'}</button>{tab==='Drawing'&&<button className="guides-toggle" onClick={()=>setMobile('')}>Draw on canvas</button>}</div>}
         <div className={`editor-viewport ${navigation.hand?'hand-tool-active':''} ${navigation.panning?'canvas-panning':''}`} ref={viewport} tabIndex={0} aria-label="Canvas viewport. Hold Space and drag to pan; Ctrl or Command wheel to zoom.">
           <div className={`canvas-centering ${videoPreview?'video-composition-view':'navigable-canvas'}`} style={videoPreview?undefined:{width:`calc(${doc.canvas.width*zoom}px + var(--view-w, 100%))`,height:`calc(${doc.canvas.height*zoom}px + var(--view-h, 100%))`}}>
-            {doc.video&&videoPreview?<VideoPreview doc={doc} time={videoTime} onTime={setVideoTime} onError={setError} section={videoSection&&videoClip?(()=>{const c=doc.video[videoClip.key].find(c=>c.id===videoClip.id);return c?{start:c.start,end:clipEnd(c)}:null;})():null}/>:<DesignCanvas
+            {doc.video&&videoPreview?<VideoPreview expanded={focusMode} onExpand={()=>{setFocusMode(v=>!v);setMobile('');}} doc={doc} time={videoTime} onTime={setVideoTime} onError={setError} section={videoSection&&videoClip?(()=>{const c=doc.video[videoClip.key].find(c=>c.id===videoClip.id);return c?{start:c.start,end:clipEnd(c)}:null;})():null}/>:<DesignCanvas
               doc={doc}
               drawing={tab==='Drawing'&&!preview?drawingSettings:null}
               precision={precision}
@@ -1317,7 +1387,7 @@ export default function Editor() {
             />}
           </div>
         </div>
-        {doc.video&&<><div className="video-mode-controls"><button aria-pressed={videoPreview} onClick={()=>{setVideoPreview(true);setMobile('');}}>Playback preview</button><button aria-pressed={!videoPreview} onClick={()=>setVideoPreview(false)}>Edit text & graphics</button>{videoClip&&<label><input type="checkbox" checked={videoSection} onChange={e=>setVideoSection(e.target.checked)}/>Preview selected clip only</label>}</div><VideoTimeline height={workspace.timelineHeight} onHeightChange={timelineHeight=>setWorkspace({timelineHeight})} open={workspace.timelineOpen} onOpenChange={timelineOpen=>setWorkspace({timelineOpen})} zoom={workspace.timelineZoom} onZoomChange={timelineZoom=>setWorkspace({timelineZoom})} doc={doc} time={videoTime} onTime={t=>{setVideoTime(t);setVideoPreview(true);}} onVideo={updateVideo} selected={videoClip} onSelect={selection=>{setVideoClip(selection);if(selection)setTab(selection.key==='audio'?'Audio':'Video');}} selectedIds={selectedIds} selectElements={ids=>{setSelectedIds(ids);setVideoPreview(false);setPanel('selection');}} onError={setError} onElementTiming={()=>openPanel()}/></>}
+        {doc.video&&<><div className="video-mode-controls"><button aria-pressed={videoPreview} onClick={()=>{setVideoPreview(true);setMobile('');}}>Playback preview</button><button aria-pressed={!videoPreview} onClick={()=>setVideoPreview(false)}>Edit text & graphics</button>{videoClip&&<label><input type="checkbox" checked={videoSection} onChange={e=>setVideoSection(e.target.checked)}/>Preview selected clip only</label>}</div><VideoTimeline height={workspace.timelineHeight} onHeightChange={timelineHeight=>setWorkspace({timelineHeight})} open={videoPreview?playbackTimelineOpen:workspace.timelineOpen} onOpenChange={timelineOpen=>videoPreview?setPlaybackTimelineOpen(timelineOpen):setWorkspace({timelineOpen})} zoom={workspace.timelineZoom} onZoomChange={timelineZoom=>setWorkspace({timelineZoom})} doc={doc} time={videoTime} onTime={t=>{setVideoTime(t);setVideoPreview(true);}} onVideo={updateVideo} selected={videoClip} onSelect={selection=>{setVideoClip(selection);if(selection)setTab(selection.key==='audio'?'Audio':'Video');}} selectedIds={selectedIds} selectElements={ids=>{setSelectedIds(ids);setVideoPreview(false);setPanel('selection');}} onError={setError} onElementTiming={()=>openPanel()}/></>}
         {!preview&&!doc.video&&workspace.showPages&&<PageStrip projectId={id} doc={doc} onAction={pageAction} disabled={exporting||!!cropId}/>}
         <div className="editor-zoom">
           <button
@@ -1380,6 +1450,19 @@ export default function Editor() {
           e.target.value = "";
         }}
       />
+      {presentation&&<Presentation doc={presentation} onClose={()=>setPresentation(null)}/>}
+      {sheet&&<Spreadsheet initial={sheet.source} canUpdate={!!sheet.base.sheetSource} onClose={draft=>{setSheetDraft(draft);setSheet(null);}} onSave={async(next,copy)=>{
+        await ensureDocumentFonts(next);
+        if(copy){const nextId=crypto.randomUUID();await designStore.save(nextId,next,0);setSheetDraft(null);setSheet(null);await navigateSafely(`/editor/${nextId}`);return;}
+        if(latest.current!==sheet.base)throw Error('The design changed while the sheet was open. Save as a new design to preserve both versions.');
+        if(apply(next)){setSheetDraft(null);setSheet(null);setSelectedIds([]);setVideoPreview(false);setDimensions(next.canvas);setTab('Spreadsheet');}
+      }}/>}
+      {writer&&<DocumentWriter initial={writer.source} canUpdate={!!writer.base.flowSource} onClose={draft=>{setWriterDraft(draft);setWriter(null);}} onSave={async(next,copy)=>{
+        await ensureDocumentFonts(next);
+        if(copy){const nextId=crypto.randomUUID();await designStore.save(nextId,next,0);setWriterDraft(null);setWriter(null);await navigateSafely(`/editor/${nextId}`);return;}
+        if(latest.current!==writer.base)throw Error('The design changed while the writer was open. Save as a new design to preserve both versions.');
+        if(apply(next)){setWriterDraft(null);setWriter(null);setSelectedIds([]);setVideoPreview(false);setDimensions(next.canvas);setTab('Documents');}
+      }}/>}
       <input
         ref={portable}
         hidden

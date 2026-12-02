@@ -1,28 +1,35 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AUTH_UNAVAILABLE, validateAuth } from "@/lib/auth/foundation";
 import { Brand } from "@/components/layout/brand";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import PackagePicker,{usePackageInfo} from '@/features/billing/package-picker';
+import {PLANS,validatePlanChoice,priceLabel} from '@/lib/billing/plans';
 import { Icon } from "@/components/ui/icon";
 
 export function AuthForm({ mode, enabled=false }) {
 
   const [busy,setBusy]=useState(false);
+  const [plan,setPlan]=useState(''),[interval,setInterval]=useState('monthly'),[details,setDetails]=useState(false),[fields,setFields]=useState({displayName:'',email:'',password:''});
+  const {info}=usePackageInfo();
+  useEffect(()=>{if(mode!=='register')return;const params=new URLSearchParams(window.location.search);try{const chosen=validatePlanChoice({plan:params.get('plan'),interval:params.get('interval')});setPlan(chosen.plan);setInterval(chosen.interval);}catch{/* Choose explicitly when no valid pricing link was supplied. */}},[mode]);
+  const inputChange=e=>setFields(value=>({...value,[e.target.name]:e.target.value}));
   const register = mode === "register";
   const [message, setMessage] = useState("");
   async function submit(event) {
     event.preventDefault();const form=event.currentTarget;setMessage("");setBusy(true);
     try {
-      const values=Object.fromEntries(new FormData(form));validateAuth(mode,values);
+      const values=Object.fromEntries(new FormData(form));validateAuth(mode,values);if(register)validatePlanChoice(values);
       if(!enabled){setMessage(AUTH_UNAVAILABLE);return;}
       const response=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode,...values})});const result=await response.json();
       if(!response.ok)throw Error(result.error||'Could not connect. Try again.');
-      form.reset();
+      form.reset();setFields({displayName:'',email:'',password:''});
       if(result.confirmationRequired)setMessage('Check your email to confirm your account, then return here to log in.');
-      else{window.location.assign(window.location.origin+'/dashboard');}
+      else{window.location.assign(window.location.origin+(register?'/dashboard/billing?welcome=1':'/dashboard'));}
     } catch (error) {setMessage(error.message);}finally{setBusy(false);}
   }
+  if(register&&!details)return <div className="auth-page"><header className="auth-header"><Brand/><ThemeToggle/></header><main id="main-content" className="package-onboarding"><header className="package-heading"><span className="package-kicker">01 · CHOOSE YOUR CREATIVE SPACE</span><h1>A package for<br/>your next big idea.</h1><p>Start with Free, or choose more room to create. Your launch gift unlocks the full toolkit if you qualify.</p></header><PackagePicker selected={plan} onSelect={setPlan} interval={interval} onInterval={setInterval} offer={info?.offer}/><div className="package-continue"><button className="button" disabled={!plan} onClick={()=>setDetails(true)}>Continue{plan?` with ${PLANS.find(p=>p.id===plan).name}`:''} <Icon name="arrow"/></button><span>Already have an account? <Link href="/login">Log in</Link></span></div></main></div>;
   return (
     <div className="auth-page">
       <header className="auth-header">
@@ -56,7 +63,7 @@ export function AuthForm({ mode, enabled=false }) {
             {register ? "A space for your ideas." : "Welcome back, creator."}
           </h1>
           <p className="muted">
-            {enabled?(register?"Create an account to save your work automatically.":"Log in to access your automatic account saving."):(register?"Preview registration while cloud setup is completed.":"Preview login while cloud setup is completed.")}
+            {enabled?(register?"Create your account, then confirm your email to activate it. Package selection does not take payment.":"Log in to access your automatic account saving."):(register?"Preview registration while cloud setup is completed.":"Preview login while cloud setup is completed.")}
           </p>
           <div className="auth-notice">
             <Icon name="link" />
@@ -64,12 +71,14 @@ export function AuthForm({ mode, enabled=false }) {
               {enabled?<>Login is handled by Supabase. Your work saves automatically to your account after you sign in.</>:<><strong>Cloud accounts aren’t connected yet.</strong> This form validates locally only. Use test details only.</>}
             </p>
           </div>
+          {register&&<div className="package-summary"><span>{PLANS.find(p=>p.id===plan)?.name} · {priceLabel(plan,interval)}{plan==='free'?'':interval==='yearly'?'/year':'/month'}</span><button type="button" onClick={()=>setDetails(false)}>Change package</button></div>}
           <form onSubmit={submit}>
+            {register&&<><input type="hidden" name="plan" value={plan}/><input type="hidden" name="interval" value={interval}/></>}
             {register && (
               <label>
                 Your name
                 <input
-                  name="displayName"
+                  name="displayName" value={fields.displayName} onChange={inputChange}
                   autoComplete="name"
                   placeholder="How should we call you?"
                   maxLength={60}
@@ -81,7 +90,7 @@ export function AuthForm({ mode, enabled=false }) {
               Email address
               <input
                 type="email"
-                name="email"
+                name="email" value={fields.email} onChange={inputChange}
                 autoComplete="email"
                 maxLength={254}
                 placeholder="you@example.com"
@@ -92,7 +101,7 @@ export function AuthForm({ mode, enabled=false }) {
               Password
               <input
                 type="password"
-                name="password"
+                name="password" value={fields.password} onChange={inputChange}
                 autoComplete={register ? "new-password" : "current-password"}
                 minLength={12}
                 maxLength={128}

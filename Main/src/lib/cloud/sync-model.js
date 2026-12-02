@@ -1,6 +1,7 @@
+import {WORKSPACE_KEYS} from './workspace-settings.js';
 export const CHUNK_BYTES=4*1024*1024,MAX_SYNC_BYTES=400*1024*1024,MAX_ENTRIES=5000;
 export const SYNC_STORES=['designs','packages','reviews','revisions','brand-kits','media-backups'];
-export const SETTING_KEYS=['comvexa:creative-preview:v1','comvexa-theme','comvexa-recent-fonts','comvexa-editor-workspace-v1','comvexa-asset-preferences-v1','comvexa-recent-templates'];
+export const SETTING_KEYS=['comvexa:creative-preview:v1','comvexa-theme','comvexa-recent-fonts','comvexa-editor-workspace-v1','comvexa-asset-preferences-v1','comvexa-recent-templates',...WORKSPACE_KEYS];
 export function validateManifest(value){
  if(!value||value.version!==1||!Array.isArray(value.entries)||value.entries.length>MAX_ENTRIES)throw Error('Unsupported account snapshot.');
  const seen=new Set();let total=0;

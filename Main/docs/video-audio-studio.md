@@ -4,7 +4,7 @@ Branch: `feat/video-audio-studio`, based on `3af9041`.
 
 Implemented inside the existing editor:
 
-- Video formats: landscape 1920×1080, vertical 1080×1920, square 1080×1080, HD 1280×720; existing resize controls support custom canvases. Duration: 0.5–60 seconds.
+- Video formats: landscape 1920×1080, vertical 1080×1920, square 1080×1080, HD 1280×720; existing resize controls support custom canvases. Duration: 0.5–600 seconds (10 minutes).
 - Compact/scrollable navigation with Uploads, Video and Audio. No unavailable AI/Apps destinations or payment gates.
 - Browser-decodable video/audio uploads; original blobs are saved in a separate IndexedDB media store before document references are added. Images reuse existing upload/editing, with image copies available from Uploads. Video source previews and cached thumbnails; source replacement and library removal.
 - Timeline with ruler/playhead, seeking, scrolling, zoom, selection, draggable trim edges, video reordering, splitting, deletion, audio positioning and timed overlay tracks. Keyboard S/Delete operate when the timeline itself has focus. Edits use the existing undo/redo history.
@@ -21,7 +21,7 @@ Implemented inside the existing editor:
 
 Video editing is single-page; multi-page designs can export the current page as animation. Export is real-time and requires a visible tab and adequate browser resources. Codec support varies by browser/device; 1080p and MP4 have not received cross-browser validation. No GIF, speed control, crossfade between overlapping video sources, per-clip slide/zoom, automatic subtitles, live voice recording, stock music, photo slideshow template, paid tools or automatic unused-media garbage collection. Removed media blobs are retained for undo, so removing a library item does not immediately free storage.
 
-Limits: 50 MB per video/audio source, 150 MB media per project, 20 sources, 30 video clips, eight audio clips, 60 seconds, 200 MB output/backup. Missing sources stop export with an error. Local media requires the same browser/origin unless restored from a media ZIP. No storage migration, production/Supabase change, deployment or Phase 6 work.
+Limits: 50 MB per video/audio source, 150 MB media per project, 20 sources, 30 video clips, eight audio clips, 10 minutes, 200 MB output/backup. Missing sources stop export with an error. Local media requires the same browser/origin unless restored from a media ZIP. No storage migration, production/Supabase change, deployment or Phase 6 work.
 
 ## Validation
 
@@ -34,3 +34,5 @@ The repeatable focused fixture is at `/dev/video-validation` in development only
 ## Local preview
 
 Run `npm run dev` from `Main`, open `http://localhost:3000/dashboard`, and choose a video canvas or Templates → Video & Motion. In the editor: Uploads → choose a source → Add → trim/split → add text/music → Playback preview → Download → Video. Download the project/media ZIP before clearing browser storage.
+
+Duration presets remain 5/10/15/30/60 seconds. A custom seconds input and slider support up to 600 seconds for video and audio; the project editor, overlay timing and captions use the same ten-minute ceiling. Export records in real time.

@@ -1,5 +1,5 @@
 import {
-  Video, AudioLines, Star, Hand, PanelLeftClose, PanelRightClose, Maximize, Minimize,
+  CalendarDays, Video, AudioLines, Star, Hand, PanelLeftClose, PanelRightClose, Maximize, Minimize,
   MoreHorizontal,
   GripVertical,
   Bold, Italic, Underline, AlignLeft, AlignCenter, AlignRight,
@@ -62,6 +62,7 @@ import {
   Sparkles,
 } from "lucide-react";
 const icons = {
+  calendar: CalendarDays,
   video:Video, audio:AudioLines, star:Star, starFilled:Star, hand:Hand, panelLeft:PanelLeftClose, panelRight:PanelRightClose, focus:Maximize, unfocus:Minimize,
   more: MoreHorizontal,
   grip: GripVertical,

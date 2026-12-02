@@ -1,3 +1,4 @@
+import {chartSlicePath} from './chart-slices.js';
 import {motionFrame} from "./motion.js";
 import {arcPath,displayText} from "../typography/layout.js";
 import {drawingPaths} from "./drawing.js";
@@ -84,6 +85,7 @@ export async function createArtworkRenderer(doc, maxDimension = null) {
             height: e.crop.height * source.height,
           },
         });
+      } else if(e.chartSlice){node=new Konva.Path({...attrs,...fillAttributes(e),data:chartSlicePath(e),fill:e.fill,stroke:e.stroke,strokeWidth:e.strokeWidth});
       } else if(e.drawing){node=new Konva.Group(attrs);for(const path of drawingPaths(e))node.add(new Konva.Path(path));
       } else if (e.graphicKind) {
         node = new Konva.Group(attrs);

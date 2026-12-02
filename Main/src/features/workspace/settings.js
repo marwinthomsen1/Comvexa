@@ -1,95 +1,28 @@
 "use client";
-import { useState } from "react";
-import Link from "next/link";
-import { useWorkspace } from "./workspace-provider";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
-export function Settings() {
-  const { data, error, saveProfile } = useWorkspace();
-  const [message, setMessage] = useState("");
-  const [failed, setFailed] = useState(false);
-  if (error)
-    return (
-      <p role="alert" className="form-error">
-        {error}
-      </p>
-    );
-  if (!data) return <p role="status">Loading preferences…</p>;
-  function submit(event) {
-    event.preventDefault();
-    try {
-      saveProfile(Object.fromEntries(new FormData(event.currentTarget)));
-      setMessage("Profile saved on this browser.");
-      setFailed(false);
-    } catch (reason) {
-      setMessage(reason.message);
-      setFailed(true);
-    }
-  }
-  return (
-    <>
-      <div className="workspace-heading">
-        <div>
-          <span className="eyebrow">MAKE YOURSELF AT HOME</span>
-          <h1>Profile & settings.</h1>
-          <p>A few details to make this creative space feel like yours.</p>
-        </div>
-      </div>
-      <div className="settings-grid">
-        <section className="detail-panel">
-          <h2>Local profile</h2>
-          <p><Link className="text-link" href="/dashboard/backups">Back up or restore your design library →</Link></p>
-          <p className="muted">
-            These preferences stay in your browser. They are not an account.
-          </p>
-          <form onSubmit={submit}>
-            <label>
-              Display name
-              <input
-                name="displayName"
-                defaultValue={data.profile.displayName}
-                maxLength={60}
-                required
-              />
-            </label>
-            <label>
-              About you <span className="optional">optional</span>
-              <textarea
-                name="bio"
-                defaultValue={data.profile.bio}
-                maxLength={240}
-                rows={3}
-              />
-            </label>
-            {message && (
-              <p
-                className={failed ? "form-error" : "form-success"}
-                role="status"
-              >
-                {message}
-              </p>
-            )}
-            <button className="button">Save local profile</button>
-          </form>
-        </section>
-        <div>
-          <section className="detail-panel">
-            <h2>Appearance</h2>
-            <p className="muted">
-              Light or dark. Your choice is remembered on this browser.
-            </p>
-            <ThemeToggle />
-          </section>
-          <section className="detail-panel">
-            <h2>Cloud account</h2>
-            <p className="muted">
-              Your workspace saves automatically to your account while online. Optional backups provide extra recovery copies.
-            </p>
-            <Link className="text-link" href="/dashboard/backups">
-              Open cloud backups ↗
-            </Link>
-          </section>
-        </div>
-      </div>
-    </>
-  );
+import {useEffect,useState} from 'react';
+import Link from 'next/link';
+import {useWorkspace} from './workspace-provider';
+import {useWorkspacePreferences} from '@/features/editor/workspace/preferences';
+import {DEFAULT_WORKSPACE} from '@/lib/workspace-ui/preferences';
+import {accountStorage} from '@/lib/cloud/account-scope';
+import {StudioIcon} from '@/components/ui/studio-icon';
+import './settings.css';
+
+export function Settings(){
+ const {data,error,saveProfile}=useWorkspace(),{value:studio,update,error:preferenceError}=useWorkspacePreferences();
+ const [message,setMessage]=useState(''),[failed,setFailed]=useState(false),[theme,setTheme]=useState('system'),[account,setAccount]=useState(null),[accountError,setAccountError]=useState('');
+ useEffect(()=>{const read=()=>{try{setTheme(accountStorage().getItem('comvexa-theme')||'system');}catch{/* Defaults remain available. */}};read();window.addEventListener('comvexa-account-change',read);window.addEventListener('storage',read);return()=>{window.removeEventListener('comvexa-account-change',read);window.removeEventListener('storage',read);};},[]);
+ useEffect(()=>{let active=true;fetch('/api/auth',{cache:'no-store',signal:AbortSignal.timeout(10000)}).then(async r=>{if(!r.ok)throw Error('Account details are temporarily unavailable.');return r.json();}).then(a=>{if(active)setAccount(a.user);}).catch(e=>{if(active)setAccountError(e.message);});return()=>{active=false;};},[]);
+ function chooseTheme(next){try{if(next==='system')accountStorage().removeItem('comvexa-theme');else accountStorage().setItem('comvexa-theme',next);document.documentElement.dataset.theme=next==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):next;setTheme(next);setFailed(false);setMessage('Appearance updated.');}catch(e){setFailed(true);setMessage(e.message);}}
+ function submit(event){event.preventDefault();try{saveProfile(Object.fromEntries(new FormData(event.currentTarget)));setMessage('Profile saved to your workspace.');setFailed(false);}catch(e){setMessage(e.message);setFailed(true);}}
+ const toggle=(key,title,description)=> <label className="settings-toggle-row" key={key}><span><strong>{title}</strong><small>{description}</small></span><input type="checkbox" checked={studio[key]} onChange={e=>update({[key]:e.target.checked})}/><i aria-hidden="true"/></label>;
+ const range=(key,title,min,max,unit='px')=><label className="settings-range" key={key}><span>{title}<output>{studio[key]}{unit}</output></span><input type="range" min={min} max={max} value={studio[key]} onChange={e=>update({[key]:Number(e.target.value)})}/></label>;
+ if(error)return <p role="alert" className="form-error">{error}</p>;
+ if(!data)return <p role="status">Loading your settings…</p>;
+ return <section className="personal-settings"><header className="settings-hero"><div><span className="settings-kicker">YOUR SPACE. YOUR WAY.</span><h1>A little more <em>you.</em></h1><p>Fine-tune your creative space. Make room for the way you work.</p></div><div className="settings-profile-stamp"><span>{data.profile.displayName.slice(0,1).toUpperCase()}</span><div><strong>{data.profile.displayName}</strong><small>{account?.email||'Your Comvexa workspace'}</small></div></div></header><nav className="settings-jump" aria-label="Settings sections">{[['profile','user','Profile'],['appearance','palette','Appearance'],['studio','settings','Editor'],['account','save','Account & data']].map(([id,icon,label])=><a href={'#settings-'+id} key={id}><StudioIcon name={icon} size={15}/>{label}</a>)}</nav>
+ {message&&<p className={failed?'settings-feedback failed':'settings-feedback'} role="status">{failed?'': '✓ '}{message}</p>}{preferenceError&&<p className="settings-feedback failed" role="alert">{preferenceError}</p>}
+ <div className="personal-settings-grid"><section id="settings-profile" className="settings-card"><div className="settings-card-heading"><span><StudioIcon name="user" size={19}/></span><div><h2>Your profile</h2><p>A familiar face for your creative space.</p></div></div><form onSubmit={submit}><label className="settings-field">Display name<input name="displayName" defaultValue={data.profile.displayName} maxLength={60} required autoComplete="nickname"/></label><label className="settings-field">A little about you <small>Optional · up to 240 characters</small><textarea name="bio" defaultValue={data.profile.bio} maxLength={240} rows={4} placeholder="What do you love creating?"/></label><p className="settings-note">Your profile belongs to this workspace. Your sign-in email is managed separately.</p><button className="settings-primary">Save profile <span aria-hidden="true">↗</span></button></form></section>
+ <section id="settings-appearance" className="settings-card"><div className="settings-card-heading"><span><StudioIcon name="palette" size={19}/></span><div><h2>Set the mood</h2><p>A workspace that feels right, day or night.</p></div></div><div className="settings-theme-grid" role="group" aria-label="Color theme">{['light','dark','system'].map(t=><button key={t} aria-pressed={theme===t} onClick={()=>chooseTheme(t)}><span className={'settings-theme-preview theme-preview-'+t}><i/><span><b/><b/><b/></span></span><strong>{t==='system'?'Match device':t==='dark'?'After dark':'Daylight'}</strong><small>{t==='system'?'Follows your device':t==='dark'?'A softer evening glow':'Light & clear'}</small></button>)}</div>{toggle('reduceMotion','Reduce decorative motion','Use calmer transitions and still artwork. Canvas playback stays available.')}<p className="settings-note">Appearance and editor preferences save automatically to your workspace.</p></section>
+ <section id="settings-studio" className="settings-card settings-card-wide"><div className="settings-card-heading"><span><StudioIcon name="settings" size={19}/></span><div><h2>Make the editor yours</h2><p>These settings carry into your next editing session.</p></div><button className="settings-reset" onClick={()=>{update({...DEFAULT_WORKSPACE,reduceMotion:studio.reduceMotion});setFailed(false);setMessage('Editor layout reset. Your designs and profile are unchanged.');}}>Reset editor layout</button></div><div className="settings-editor-columns"><div><span className="settings-group-label">KEEP WITHIN REACH</span>{toggle('leftOpen','Tools panel','Keep your creative toolkit open.')}{toggle('rightOpen','Properties panel','Show detailed controls beside your canvas.')}{toggle('showPages','Page thumbnails','See and switch between pages.')}{toggle('showControls','Canvas toolbars','Show selection and precision controls.')}{toggle('showGrid','Canvas dot grid','Give your working area a subtle visual grid.')}</div><div><span className="settings-group-label">ROOM TO CREATE</span>{range('controlSize','Control size',85,120,'%')}{range('leftWidth','Tools panel width',210,380)}{range('rightWidth','Properties panel width',240,420)}{range('pageSize','Thumbnail size',45,110)}<div className="settings-group-label settings-timeline-label">VIDEO TIMELINE</div>{toggle('timelineOpen','Timeline expanded','Keep video tracks open while editing.')}{range('timelineHeight','Timeline height',100,400)}{range('timelineZoom','Timeline zoom',25,150,'%')}</div></div><p className="settings-note"><StudioIcon name="eye" size={13}/> You can also adjust these from View inside the editor. Smaller screens adapt the layout to fit.</p></section>
+ <section id="settings-account" className="settings-card settings-card-wide"><div className="settings-card-heading"><span><StudioIcon name="save" size={19}/></span><div><h2>Your account & your work</h2><p>Keep your ideas close, wherever you create.</p></div><span className="settings-account-badge">{account?'Signed in':'Workspace'}</span></div><div className="settings-account-summary"><StudioIcon name="user" size={20}/><div><strong>{account?.email||'Comvexa account'}</strong><small>{accountError||'Changes sync automatically to your account while connected.'}</small></div></div><div className="settings-data-links"><Link href="/dashboard/billing"><span><StudioIcon name="spark" size={18}/></span><div><strong>My package & launch gift</strong><small>View your access, gift expiry, and Paddle subscriptions.</small></div><b aria-hidden="true">↗</b></Link><Link href="/dashboard/backups"><span><StudioIcon name="save" size={18}/></span><div><strong>Backups & recovery</strong><small>Download, restore, and protect your design library.</small></div><b aria-hidden="true">↗</b></Link><Link href="/dashboard/designs"><span><StudioIcon name="image" size={18}/></span><div><strong>Your design collection</strong><small>Find your work and manage recently deleted designs.</small></div><b aria-hidden="true">↗</b></Link></div></section></div><p className="settings-bottom-note">A space that grows with you. Made for your next good idea.</p></section>;
 }

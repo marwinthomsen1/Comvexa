@@ -8,3 +8,25 @@
 .timeline-lane:has(.audio-clip:nth-child(6)){height:304px}.timeline-lane .audio-clip:nth-child(6){top:255px}
 .timeline-lane:has(.audio-clip:nth-child(7)){height:354px}.timeline-lane .audio-clip:nth-child(7){top:305px}
 .timeline-lane:has(.audio-clip:nth-child(8)){height:404px}.timeline-lane .audio-clip:nth-child(8){top:355px}
+.canvas-centering.video-composition-view{width:100%;height:100%;min-width:0;min-height:0;padding:0;align-items:stretch}
+.video-composition-view .video-preview{height:100%;min-height:0;display:flex;flex-direction:column;margin:0 auto;overflow:auto}
+.video-composition-view .video-preview-screen{flex:1;min-height:0;overflow:hidden}
+.video-composition-view .video-preview-screen canvas{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain}
+.video-composition-view .video-transport,.video-composition-view .video-preview>.editor-small{flex-shrink:0}
+
+/* Playback gives the available height to the frame, with one compact transport. */
+.editor-shell.studio-playback .workspace-context-actions,.editor-shell.studio-playback .precision-bar,.editor-shell.studio-playback .editor-zoom{display:none}
+.editor-shell.studio-playback .video-composition-view{padding:6px}
+.editor-shell.studio-playback .video-preview{width:100%;max-width:none;padding:0;overflow:hidden;gap:6px}
+.editor-shell.studio-playback .video-preview-screen{position:relative;flex:1 1 0;min-height:0;border-radius:10px}
+.editor-shell.studio-playback .video-transport{flex:0 0 auto;display:flex;align-items:center;flex-wrap:nowrap;gap:8px;padding:4px 2px;min-height:38px}
+.editor-shell.studio-playback .video-transport button{min-height:30px;padding:5px 9px;font-size:11px;gap:5px;white-space:nowrap}
+.editor-shell.studio-playback .video-transport input{flex:1;min-width:40px;margin:0}
+.editor-shell.studio-playback .video-transport output{font-size:11px;white-space:nowrap}
+.editor-shell .video-mode-controls{padding:4px 10px;gap:5px;min-height:36px}
+.editor-shell .video-mode-controls button{min-height:28px;padding:4px 9px;font-size:10px}
+.editor-shell .video-timeline>header{min-height:34px;padding:3px 10px;gap:8px}
+.editor-shell .video-timeline>header button{min-height:28px;padding:4px 8px;font-size:10px}
+.editor-shell.workspace-focus .video-timeline{display:none}
+.video-loading{position:absolute;inset:0;display:grid;place-items:center;color:#f8f6ff;font-size:12px;background:#171824}
+@media(max-width:650px){.editor-shell.studio-playback .video-transport{flex-wrap:wrap;gap:5px}.editor-shell.studio-playback .video-transport input{order:5;flex-basis:100%}.editor-shell.studio-playback .video-transport output{margin-right:auto}.editor-shell.studio-playback .video-expand span{font-size:10px}}

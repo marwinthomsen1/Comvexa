@@ -1,0 +1,14 @@
+.spreadsheet-start .sheet-start-art{position:relative;width:136px;border:1px solid #b38bd75c;border-radius:10px;background:var(--surface);box-shadow:0 10px 24px #69418418;transform:rotate(-5deg);padding:0 0 8px;isolation:isolate}
+.sheet-start-art-top{height:17px;display:flex;align-items:center;gap:3px;padding:0 8px;background:linear-gradient(110deg,#b38bd725,#d4b7ec32);border-bottom:1px solid #b38bd733;border-radius:10px 10px 0 0}
+.sheet-start-art-top i{width:3px;height:3px;border-radius:50%;background:#b38bd7}
+.sheet-start-art-grid{display:grid;grid-template-columns:16px repeat(3,minmax(0,1fr));margin:5px 7px 0;border-top:1px solid #b38bd72d;border-left:1px solid #b38bd72d}
+.sheet-start-art-grid>span{height:17px;display:grid;place-items:center;border-right:1px solid #b38bd72d;border-bottom:1px solid #b38bd72d;font-size:6px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sheet-start-art-grid>.sheet-start-index{background:#b38bd712;font-size:5px;color:#a57bcb}
+.sheet-start-art-grid>.sheet-start-total{background:linear-gradient(115deg,#8d5bc1,#b98bdb);color:#fff;font-weight:600}
+.sheet-start-formula{position:absolute;right:-4px;bottom:-4px;padding:5px 7px;display:flex;align-items:center;gap:4px;font-size:9px;font-family:Georgia,serif;color:var(--accent-ink);background:var(--surface);border:1px solid #b38bd752;border-radius:6px;box-shadow:0 4px 10px #69418412;transform:rotate(5deg)}
+.sheet-start-formula b{font:6px Arial,sans-serif;letter-spacing:.4px}
+.editor-shell .sheet-start-presets>button{min-width:0;min-height:35px;font-size:10px;padding:8px 4px}
+.editor-shell .sheet-start-hint{font-size:9px;line-height:1.8;color:var(--muted);margin:14px 0 18px}
+.sheet-start-saved{display:flex;align-items:center;gap:9px;padding:13px 11px;border:1px solid var(--border);border-radius:10px;background:#b38bd70b;margin:14px 0 18px;min-width:0}
+.sheet-start-saved>svg{flex-shrink:0;color:#ad81d6}.sheet-start-saved>div{min-width:0}.sheet-start-saved strong{display:block;font-size:10px;font-weight:550;overflow-wrap:anywhere;line-height:1.5}.sheet-start-saved small{display:block;font-size:8px;color:var(--muted);margin-top:4px}
+@media(prefers-reduced-motion:reduce){.spreadsheet-start *{animation:none!important;transition:none!important}}

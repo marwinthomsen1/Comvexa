@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import {StudioIcon} from '@/components/ui/studio-icon';
 import './creative-toolkit.css';
+import {FeatureGate} from '@/features/billing/membership-provider';
 import {finishingTools} from '@/lib/premium/finishing-tools';
 const FinishingPanel=dynamic(()=>import('./finishing-panel'));
 const QuickTools=dynamic(()=>import('./quick-tools'));
@@ -28,9 +29,9 @@ export default function CreativeTools({doc,element,selectedIds,onApply,onSelect,
  {active&&requiredType&&<div className="tool-target-picker">{!validSelection&&<div className="tool-start-card"><div className="tool-start-art" aria-hidden="true"><span/><span/><StudioIcon name={requiredType==='image'?'image':'type'} size={30}/></div><h4>{requiredType==='image'?'Start with your photo.':'Pick your words.'}</h4><p>{requiredType==='image'?'Choose a photo below to get started. Your original stays safe.':'Choose an unlocked text layer to start shaping your message.'}</p></div>}{available.length>0&&<><label className="tool-target-label">{validSelection?'WORKING WITH':'CHOOSE A LAYER'}<span>{available.length}</span></label><div className="tool-target-list">{available.map(e=><button key={e.id} aria-pressed={element?.id===e.id} onClick={()=>onSelect(e.id)}>{requiredType==='image'?<Image src={doc.assets[e.assetId].src} width={54} height={46} unoptimized alt=""/>:<span className="tool-target-type">Aa</span>}<span><strong>{e.name|| (e.type==='text'?e.text.slice(0,30):'Photo '+(doc.elements.indexOf(e)+1))}</strong><small>{element?.id===e.id?'Selected · ready to edit':'Click to use this layer'}</small></span><StudioIcon name={element?.id===e.id?'check':'plus'} size={13}/></button>)}</div></>}{requiredType==='image'&&<button className="tool-upload-action" onClick={()=>onTool('photos')}><StudioIcon name="upload" size={15}/>{available.length?'Use another photo':'Add a photo'}<span aria-hidden="true">↗</span></button>}</div>}
  {active.startsWith('finish-')&&<FinishingPanel key={active} tool={finishingTools.find(t=>t.id===active)} doc={doc} selectedIds={selectedIds} onApply={onApply} onError={onError} onSelect={onSelect}/>}
  {validSelection&&['palette','contrast','text-cleanup'].includes(active)&&<QuickTools key={active} kind={active} doc={doc} element={element} onApply={onApply} onError={onError}/>}
- {active==='brands'&&<BrandPanel doc={doc} selectedIds={selectedIds} onApply={onApply} onSelect={onSelect} onError={onError}/>}
- {active==='bulk'&&<BulkPanel doc={doc} onError={onError} onOpen={onOpen}/>}
- {validSelection&&active==='background'&&<PhotoBackgroundPanel doc={doc} element={element} onApply={onApply} onError={onError}/>}
+ {active==='brands'&&<FeatureGate feature="brands"><BrandPanel doc={doc} selectedIds={selectedIds} onApply={onApply} onSelect={onSelect} onError={onError}/></FeatureGate>}
+ {active==='bulk'&&<FeatureGate feature="bulk"><BulkPanel doc={doc} onError={onError} onOpen={onOpen}/></FeatureGate>}
+ {validSelection&&active==='background'&&<FeatureGate feature="background"><PhotoBackgroundPanel doc={doc} element={element} onApply={onApply} onError={onError}/></FeatureGate>}
  {active==='styles'&&<StylePanel doc={doc} selectedIds={selectedIds} onApply={onApply} onError={onError}/>}
  {!active&&<div className="toolkit-footer"><StudioIcon name="search" size={13}/><span>Find any tool faster<kbd>⌘ / Ctrl K</kbd></span></div>}
  </div>;

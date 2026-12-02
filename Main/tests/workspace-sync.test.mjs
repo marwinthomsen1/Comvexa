@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import 'fake-indexeddb/auto';
+import {selectAccount,accountKey} from '../src/lib/cloud/account-scope.js';
+import {readAccountRecords,writeAccountRecords,validateAccountRecords} from '../src/lib/cloud/local-account.js';
+import {packEntries,unpackEntries} from '../src/lib/cloud/sync-model.js';
+import {PLANNER_KEY} from '../src/lib/planner/model.js';
+import {BOARDS_KEY,newBoard} from '../src/lib/whiteboard/model.js';
+import {WEB_KEY,newWeb,newBlock} from '../src/lib/web-author/model.js';
+const values=new Map();globalThis.localStorage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,String(value)),removeItem:key=>values.delete(key)};
+selectAccount('00000000-0000-4000-8000-000000000009');let serial=0;const id=()=>`sync-${++serial}`;
+test('planner, boards and large web drafts survive actual account record download and chunk roundtrip',async()=>{const board=newBoard(id(),'brainstorm',id),web=newWeb('website',id(),id);web.blocks.push({...newBlock('image',id()),image:'data:image/png;base64,'+'YWFh'.repeat(50000)});web.blocks[0].body='a'.repeat(4000);const entries=[[PLANNER_KEY,[]],[BOARDS_KEY,[board]],[WEB_KEY,[web]]].map(([key,value])=>({key:'settings/'+key,kind:'json',value:JSON.stringify(value)}));const packed=await packEntries(entries),restored=await unpackEntries(packed.manifest,async hash=>packed.chunks.get(hash));assert.deepEqual(restored.map(r=>r.key).sort(),entries.map(r=>r.key).sort());for(const entry of entries)assert.equal(restored.find(r=>r.key===entry.key).value,entry.value);await writeAccountRecords(restored,{manifest:packed.manifest,revision:1});const read=await readAccountRecords();for(const entry of entries)assert.equal(read.records.find(r=>r.key===entry.key).value,entry.value);const changed=structuredClone(entries);changed[1].value='[{"id":"bad"}]';assert.throws(()=>validateAccountRecords(changed));assert.equal(localStorage.getItem(accountKey(BOARDS_KEY)),entries[1].value);});
+test('local settings edited while remote data is in flight survive the account commit',async()=>{const before=await readAccountRecords(),start=before.records.filter(r=>r.key.startsWith('settings/')).map(r=>[r.key.slice(9),r.value]),original=localStorage.getItem(accountKey(BOARDS_KEY)),edited=JSON.parse(original);edited[0].name='New unsynced edit';localStorage.setItem(accountKey(BOARDS_KEY),JSON.stringify(edited));await writeAccountRecords(before.records,{manifest:(await packEntries(before.records)).manifest,revision:2},{expectedSettings:start,expectedGeneration:before.generation});assert.equal(JSON.parse(localStorage.getItem(accountKey(BOARDS_KEY)))[0].name,'New unsynced edit');});
