@@ -3,10 +3,11 @@ import {PLANS,validatePlanChoice} from './plans.js';
 export function billingConfig(env=process.env){
  const mode=env.PADDLE_ENVIRONMENT;if(env.COMVEXA_BILLING_ENABLED!=='true'||!['sandbox','production'].includes(mode))return null;
  const supabaseServiceKey=env.COMVEXA_SUPABASE_SECRET_KEY||env.SUPABASE_SERVICE_ROLE_KEY;
+ const webhookSecret=env.COMVEXA_PADDLE_WEBHOOK_SECRET||env.PADDLE_WEBHOOK_SECRET;
  const prices={plus:{monthly:env.PADDLE_PLUS_MONTHLY_PRICE_ID,yearly:env.PADDLE_PLUS_YEARLY_PRICE_ID},studio:{monthly:env.PADDLE_STUDIO_MONTHLY_PRICE_ID,yearly:env.PADDLE_STUDIO_YEARLY_PRICE_ID}};
  if(!Object.values(prices).flatMap(Object.values).every(v=>typeof v==='string'&&/^pri_[a-z0-9]{26}$/.test(v)))return null;
- if(new Set(Object.values(prices).flatMap(Object.values)).size!==4||!env.PADDLE_API_KEY||!env.PADDLE_WEBHOOK_SECRET||!supabaseServiceKey||!env.PADDLE_CLIENT_TOKEN?.startsWith(mode==='sandbox'?'test_':'live_'))return null;
- return {mode,prices,token:env.PADDLE_CLIENT_TOKEN,apiKey:env.PADDLE_API_KEY,webhookSecret:env.PADDLE_WEBHOOK_SECRET,secretKey:supabaseServiceKey,base:mode==='sandbox'?'https://sandbox-api.paddle.com':'https://api.paddle.com'};
+ if(new Set(Object.values(prices).flatMap(Object.values)).size!==4||!env.PADDLE_API_KEY||!webhookSecret||!supabaseServiceKey||!env.PADDLE_CLIENT_TOKEN?.startsWith(mode==='sandbox'?'test_':'live_'))return null;
+ return {mode,prices,token:env.PADDLE_CLIENT_TOKEN,apiKey:env.PADDLE_API_KEY,webhookSecret,secretKey:supabaseServiceKey,base:mode==='sandbox'?'https://sandbox-api.paddle.com':'https://api.paddle.com'};
 }
 export function verifyPaddleSignature(raw,header,secret,now=Date.now()){
  if(typeof header!=='string'||header.length>1024||!secret)return false;
