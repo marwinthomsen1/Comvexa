@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import Konva from "konva";
+import { fitTextFrame } from "./text-fit";
 import {
   Stage,
   Path,
@@ -40,24 +40,6 @@ import {
   marqueeSelection,
   createSnapSession,
 } from "@/lib/editor/selection";
-// Keep the visible anchor of a single-line text element in place when its
-// oversized frame is tightened. Wrapped and curved text retain their layout.
-function fitEditedText(element, value) {
-  if (!value.trim() || value.includes("\n") || element.textLayout?.mode) return { text: value };
-  const measured = new Konva.Text({
-    text: value, width: element.width, fontFamily: element.fontFamily,
-    fontSize: element.fontSize, lineHeight: element.lineHeight,
-    fontStyle: `${element.fontWeight}${element.textStyle?.italic ? " italic" : ""}`,
-    letterSpacing: element.textStyle?.letterSpacing || 0,
-  });
-  if (measured.textArr.length !== 1) { measured.destroy(); return { text: value }; }
-  const width = Math.min(element.width, Math.max(12, Math.ceil(measured.getTextWidth() + 4)));
-  const height = Math.max(12, Math.ceil(element.fontSize * element.lineHeight));
-  measured.destroy();
-  const offset = (element.width - width) * (element.align === "center" ? .5 : element.align === "right" ? 1 : 0);
-  const angle = element.rotation * Math.PI / 180;
-  return { text: value, width, height, x: element.x + offset * Math.cos(angle), y: element.y + offset * Math.sin(angle) };
-}
 function drawRotationAnchor(ctx, shape) {
   const size = shape.width();
   ctx.beginPath();
@@ -238,6 +220,7 @@ export default function DesignCanvas({
     [text, setText] = useState("");
   const cropping = doc.elements.find(e=>e.id===cropId && e.type==="image" && !e.locked);
   const editing = doc.elements.find((e) => e.id === editId);
+  const editFrame = editing ? { ...editing, ...fitTextFrame(editing, text, { grow: true }) } : null;
   const movable = editableIds(doc, selectedIds),
     signature = movable.join("|");
   const appearance = transformAppearance(touch);
@@ -730,8 +713,13 @@ export default function DesignCanvas({
                       skipClick.current = false;
                       return;
                     }
-                    if (!preview && !playing && !drawing && !cropping)
+                    if (!preview && !playing && !drawing && !cropping) {
+                      if (e.type === 'text' && !e.locked && !e.groupId && !event.evt.shiftKey && !multiSelect) {
+                        const fitted = fitTextFrame(e);
+                        if (fitted.width && (Math.abs(fitted.width - e.width) > 1 || Math.abs(fitted.height - e.height) > 1)) patch(e.id, fitted);
+                      }
                       select(e.id, !!event.evt.shiftKey || multiSelect);
+                    }
                   }}
                   onEdit={startEdit}
                   preview={preview||playing||!!drawing}
@@ -810,7 +798,7 @@ export default function DesignCanvas({
           maxLength={5000}
           onChange={(e) => setText(e.target.value)}
           onBlur={() => {
-            patch(editing.id, fitEditedText(editing, text));
+            patch(editing.id, fitTextFrame(editing, text, { grow: !editing.text.includes('\n') }));
             setEditId(null);
           }}
           onKeyDown={(e) => {
@@ -822,10 +810,10 @@ export default function DesignCanvas({
             }
           }}
           style={{
-            left: editing.x * zoom,
-            top: editing.y * zoom,
-            width: editing.width * zoom,
-            height: Math.max(editing.height, editing.fontSize * (editing.lineHeight || 1)) * zoom,
+            left: editFrame.x * zoom,
+            top: editFrame.y * zoom,
+            width: editFrame.width * zoom,
+            height: Math.max(editFrame.height, editing.fontSize * (editing.lineHeight || 1)) * zoom,
             fontFamily: editing.fontFamily,
             fontSize: editing.fontSize * zoom,
             fontWeight: editing.fontWeight,

@@ -4,6 +4,7 @@ import {accountStorage} from "@/lib/cloud/account-scope";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { fitTextFrame } from './text-fit';
 import Link from "next/link";
 import dynamic from 'next/dynamic';
 import {useWorkspacePreferences} from './workspace/preferences';
@@ -203,7 +204,7 @@ export default function Editor() {
   function runCommand(action){
     if(gestureActive.current){setError('Finish the current canvas gesture first.');return;}
     if(action.workspace){if(action.workspace==='present')startPresentation();if(action.workspace==='save')save(latest.current);if(action.workspace==='preview'){setPreview(v=>!v);setMobile('');}if(action.workspace==='focus')setFocusMode(v=>!v);if(action.workspace==='fit')navigation.fit();if(action.workspace==='actual')navigation.zoomTo(1);return;}
-    if(action.add){navigation.setHand(false);try{const base=latest.current,e=makeElement(action.add,crypto.randomUUID());Object.assign(e,action.add==='text'?{text:'Add a heading',fontSize:Math.min(76,base.canvas.width*.08),width:Math.min(600,base.canvas.width*.8),height:Math.min(200,base.canvas.height*.3)}:{width:base.canvas.width*.3,height:base.canvas.height*.25});e.x=(base.canvas.width-e.width)/2;e.y=(base.canvas.height-e.height)/2;if(apply(addElement(base,e))){setSelected(e.id);setPanel('selection');setVideoPreview(false);}}catch(e){setError(e.message);}return;}
+    if(action.add){navigation.setHand(false);try{const base=latest.current,e=makeElement(action.add,crypto.randomUUID());Object.assign(e,action.add==='text'?{text:'Add a heading',fontSize:Math.min(76,base.canvas.width*.08),width:Math.min(600,base.canvas.width*.8),height:Math.min(200,base.canvas.height*.3)}:{width:base.canvas.width*.3,height:base.canvas.height*.25});if(action.add==='text')Object.assign(e,fitTextFrame(e,e.text,{grow:true}));e.x=(base.canvas.width-e.width)/2;e.y=(base.canvas.height-e.height)/2;if(apply(addElement(base,e))){setSelected(e.id);setPanel('selection');setVideoPreview(false);}}catch(e){setError(e.message);}return;}
     if(action.creative){openTool('Creative Tools');setCreativeRequest({id:action.creative,token:Date.now()});return;}
     if(action.photo){if(element?.type!=='image'||element.locked){setError('Select an unlocked photo first.');return;}if(action.photo==='crop'){setCropId(element.id);setEditId(null);setMobile('');setVideoPreview(false);}else{setPhotoRequest({section:action.photo,elementId:element.id,token:Date.now()});openPanel();}return;}
     if(action.replace){if(element?.type==='image'&&!element.locked)replace.current?.click();return;}
@@ -983,7 +984,7 @@ export default function Editor() {
         try {
           const e=makeElement("text",crypto.randomUUID());
           Object.assign(e,kind==="heading"?{text:"Add a heading",fontSize:76,fontWeight:"bold"}:kind==="subheading"?{text:"Add a subheading",fontSize:42,fontWeight:"normal"}:{text:"Your paragraph text",fontSize:26,fontWeight:"normal",lineHeight:1.5});
-          e.width=Math.min(600,doc.canvas.width*.85);e.height=Math.min(200,doc.canvas.height*.5);e.x=(doc.canvas.width-e.width)/2;e.y=(doc.canvas.height-e.height)/2;
+          e.width=Math.min(600,doc.canvas.width*.85);e.height=Math.min(200,doc.canvas.height*.5);Object.assign(e,fitTextFrame(e,e.text,{grow:true}));e.x=(doc.canvas.width-e.width)/2;e.y=(doc.canvas.height-e.height)/2;
           if(apply(addElement(latest.current,e))){setSelected(e.id);setPanel("selection");setMobile("properties");}
         }catch(e){setError(e.message);}
       }} onInsert={async designId=>{
