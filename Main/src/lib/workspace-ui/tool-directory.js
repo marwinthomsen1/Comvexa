@@ -14,7 +14,7 @@ export const TOOL_DIRECTORY=[
  {id:'planner',name:'Content planner',description:'Plan posts, link designs, and export calendar reminders.',group:'Organize',icon:'calendar',href:'/dashboard/planner',keywords:'calendar social schedule caption'},
  {id:'campaigns',name:'Campaigns',description:'Organize matching designs and creative projects.',group:'Organize',icon:'link',href:'/dashboard/campaigns',keywords:'project folder launch'},
  {id:'teams',name:'Shared boards',description:'Share a whiteboard with a teammate and save revisions.',group:'Collaborate',icon:'user',href:'/dashboard/teams',keywords:'team share collaborate board review'},
- {id:'billing',name:'My package & billing',description:'View your launch gift, access and Paddle subscription.',group:'Workspace',icon:'spark',href:'/dashboard/billing',keywords:'package plan subscription payment pricing founder free year'},
+ {id:'billing',name:'My package & billing',description:'View your launch gift, access and Paddle subscription.',group:'Workspace',icon:'spark',href:'/dashboard/billing',keywords:'package plan subscription payment pricing founder free months'},
  {id:'backups',name:'Backups & recovery',description:'Protect your work and restore saved designs.',group:'Workspace',icon:'save',href:'/dashboard/backups',keywords:'account sync backup history restore'},
  {id:'connections',name:'Connections',description:'See which online services are ready to use.',group:'Workspace',icon:'settings',href:'/dashboard/connections',keywords:'provider ai email publishing setup integration'},
 ];

@@ -181,7 +181,7 @@ export default function Home() {
               Watermark-free standard exports
             </span>
             <p>
-              The first 1,000 confirmed accounts receive one year of Studio access, with everything unlocked. Check current offer availability before joining.
+              The first 1,000 confirmed accounts receive three months of Studio access, with everything unlocked. Check current offer availability before joining.
             </p>
           </div>
         </section>

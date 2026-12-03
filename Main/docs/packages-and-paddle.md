@@ -14,7 +14,7 @@ Yearly billing saves $10.89 on Plus (about 30%) and $19.89 on Studio (about 33%)
 
 ## Launch gift
 
-The first 1,000 eligible **email-confirmed accounts** processed after this migration receive Studio for one calendar year. New accounts are processed by database triggers on creation/confirmation. Existing verified accounts can qualify when their membership is first initialized. Unconfirmed signups do not consume seats. Choosing a package does not reserve a seat.
+The first 1,000 eligible **email-confirmed accounts** processed after this migration receive Studio for three calendar months; previously granted one-year gifts retain their original expiry. New accounts are processed by database triggers on creation/confirmation. Existing verified accounts can qualify when their membership is first initialized. Unconfirmed signups do not consume seats. Choosing a package does not reserve a seat.
 
 A single locked Postgres counter assigns unique positions 1–1,000. Grants are idempotent; revisiting, logging in, metadata updates and choosing another package cannot extend a gift or consume another seat. Deleted accounts do not recycle positions. A minimal grant ledger retains the original account UUID, position and grant time. Consider this retention in the account-deletion policy before public launch.
 
