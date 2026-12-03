@@ -21,7 +21,8 @@ export async function proxy(request) {
   const {data,error}=await client.auth.getUser();
   if(error||!data.user){const redirect=login();for(const cookie of response.cookies.getAll())redirect.cookies.set(cookie);return redirect;}
   const headers=new Headers(request.headers);
-  headers.set('x-comvexa-verified-user',JSON.stringify({id:data.user.id,email:data.user.email}));
+  const adminEmail=(process.env.COMVEXA_ADMIN_EMAIL||'comvexa1@gmail.com').trim().toLowerCase();
+  headers.set('x-comvexa-verified-user',JSON.stringify({id:data.user.id,email:data.user.email,admin:!!data.user.email_confirmed_at&&data.user.email?.toLowerCase()===adminEmail}));
   const authenticated=NextResponse.next({request:{headers}});
   for(const cookie of response.cookies.getAll())authenticated.cookies.set(cookie);
   authenticated.headers.set('Cache-Control','private, no-store');

@@ -20,4 +20,4 @@ Use the HTML files as the **Body / Source** of the corresponding template in Sup
 
 These are Supabase Auth templates. Resend delivers the messages through the connected SMTP provider; creating a Resend template alone does not change Supabase Auth emails. The signup, invitation, magic-link and recovery designs were saved in Supabase during setup; verify the rest before using them. Security notifications only send when enabled in Supabase.
 
-A password-recovery email design does not create the password-recovery screen in Comvexa. Test each flow with a controlled account before relying on it.
+The recovery template uses a token-hash link to Comvexa's password-reset screen. Copy the updated reset-password.html into the same Supabase project's Reset Password template, set its Site URL to the public Comvexa origin, and test recovery with a controlled account before relying on it.

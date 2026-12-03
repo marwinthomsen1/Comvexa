@@ -71,6 +71,7 @@ export function AuthForm({ mode, enabled=false }) {
               <><strong>Cloud accounts aren’t connected yet.</strong> This form validates locally only. Use test details only.</>
             </p>
           </div>}
+          {!register&&enabled&&<p className="muted"><Link href="/reset-password">Forgot your password?</Link></p>}
           {register&&<div className="package-summary"><span>{PLANS.find(p=>p.id===plan)?.name} · {plan==='studio'&&info?.offer?.enabled&&info.offer.remaining>0?'Free for one year if eligible; no automatic charge':<>{priceLabel(plan,interval)}{plan==='free'?'':interval==='yearly'?'/year':'/month'}</>}</span><button type="button" onClick={()=>setDetails(false)}>Change package</button></div>}
           {register&&<p className="muted">Review our <Link href="/policies/terms">Terms of use</Link> and <Link href="/policies/privacy">Privacy notice</Link>.</p>}
           <form onSubmit={submit}>

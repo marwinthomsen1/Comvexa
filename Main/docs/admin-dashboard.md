@@ -1,0 +1,9 @@
+# Administrator dashboard setup
+
+The dashboard is restricted on the server to a confirmed Supabase account matching `COMVEXA_ADMIN_EMAIL` (default `comvexa1@gmail.com`). The account must be protected with a strong password and the administrator should enable available account-security protections. The service-role key never goes to the browser. Do not change the admin email to an address you do not control.
+
+Apply `supabase/migrations/202612030002_admin_metrics.sql` to the existing Supabase project, set `COMVEXA_ADMIN_EMAIL` and the existing server-only Supabase service key in the deployment environment, then redeploy. Homepage views and recent activity start only after setup; earlier visits cannot be recovered. Homepage views are page loads rather than unique visitors, are rate-limited and may be incomplete. Active means a signed-in browser seen in the last five minutes, not a real-time or unique-person count.
+
+To send an individual message, configure `RESEND_API_KEY` and `COMVEXA_EMAIL_FROM` with a verified Resend sender. Only confirmed account email addresses may be selected. Sending is available from the account list; each request is logged without the message content, and a provider idempotency key limits accidental duplicate sends. A provider acceptance response does not guarantee inbox delivery. Passwords are not available to administrators. For recovery, install the updated Supabase password-reset template described in `email-templates/README.md` and test with a controlled account before relying on the reset button.
+
+Review privacy notices and local requirements before enabling usage measurement. This feature stores a signed-in account's latest activity time and aggregate daily homepage view counts. Restrict administrative access and review service logs and email activity regularly.

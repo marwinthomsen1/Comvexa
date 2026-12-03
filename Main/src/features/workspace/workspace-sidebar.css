@@ -65,7 +65,7 @@
 @media(min-width:960px){.workspace-sidebar{position:sticky;top:0;align-self:flex-start;max-height:100dvh;overscroll-behavior-y:contain}}
 
 /* Keep navigation accents aligned with the main landing page. */
-.workspace-sidebar .sidebar-create{background:var(--brand-gradient)}
+.workspace-sidebar .sidebar-create{background:var(--brand-gradient);border:0;box-shadow:0 7px 20px #7642da25}
 .workspace-sidebar .sidebar-inspiration{background:radial-gradient(ellipse at 100% 0,#ae5aff18,transparent 65%),radial-gradient(ellipse at 0 100%,#00c8ff10,transparent 65%),var(--surface);color:var(--foreground);border-color:var(--border)}
 .workspace-sidebar .sidebar-inspiration em{background:var(--text-gradient);background-clip:text;color:transparent}
 .workspace-sidebar .sidebar-inspiration-kicker,.workspace-sidebar .sidebar-inspiration>a{color:var(--muted)}

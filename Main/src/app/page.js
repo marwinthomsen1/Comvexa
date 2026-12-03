@@ -7,9 +7,11 @@ import { RibbonBackdrop } from "@/components/marketing/ribbon-backdrop";
 import { MotionEffects } from "@/components/marketing/motion-effects";
 import { Icon } from "@/components/ui/icon";
 import { templatePreviews } from "@/config/site";
+import Activity from '@/features/admin/activity';
 export default function Home() {
   return (
     <div className="landing-page">
+      <Activity kind="view" />
       <MotionEffects />
       <RibbonBackdrop />
       <Header />
