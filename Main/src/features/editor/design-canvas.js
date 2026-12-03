@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Konva from "konva";
 import {
   Stage,
   Path,
@@ -39,6 +40,24 @@ import {
   marqueeSelection,
   createSnapSession,
 } from "@/lib/editor/selection";
+// Keep the visible anchor of a single-line text element in place when its
+// oversized frame is tightened. Wrapped and curved text retain their layout.
+function fitEditedText(element, value) {
+  if (!value.trim() || value.includes("\n") || element.textLayout?.mode) return { text: value };
+  const measured = new Konva.Text({
+    text: value, width: element.width, fontFamily: element.fontFamily,
+    fontSize: element.fontSize, lineHeight: element.lineHeight,
+    fontStyle: `${element.fontWeight}${element.textStyle?.italic ? " italic" : ""}`,
+    letterSpacing: element.textStyle?.letterSpacing || 0,
+  });
+  if (measured.textArr.length !== 1) { measured.destroy(); return { text: value }; }
+  const width = Math.min(element.width, Math.max(12, Math.ceil(measured.getTextWidth() + 4)));
+  const height = Math.max(12, Math.ceil(element.fontSize * element.lineHeight));
+  measured.destroy();
+  const offset = (element.width - width) * (element.align === "center" ? .5 : element.align === "right" ? 1 : 0);
+  const angle = element.rotation * Math.PI / 180;
+  return { text: value, width, height, x: element.x + offset * Math.cos(angle), y: element.y + offset * Math.sin(angle) };
+}
 function drawRotationAnchor(ctx, shape) {
   const size = shape.width();
   ctx.beginPath();
@@ -791,7 +810,7 @@ export default function DesignCanvas({
           maxLength={5000}
           onChange={(e) => setText(e.target.value)}
           onBlur={() => {
-            patch(editing.id, { text });
+            patch(editing.id, fitEditedText(editing, text));
             setEditId(null);
           }}
           onKeyDown={(e) => {
