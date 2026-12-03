@@ -238,6 +238,7 @@ export function resolveDocument(document, campaigns, { strict = true } = {}) {
   const doc = validateDocument(document),
     warnings = [],
     revisions = {};
+  if (!doc.elements.some(e => e.binding)) return {document:doc,warnings,revisions};
   let assets = { ...doc.assets };
   const elements = doc.elements.map((e) => {
     if (!e.binding) return e;

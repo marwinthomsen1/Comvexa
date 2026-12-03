@@ -443,6 +443,23 @@
   color: var(--muted);
   font-size: 10px;
 }
+.export-panel { display: grid; gap: 14px; min-width: 0; }
+.export-intro { padding: 18px; border: 1px solid color-mix(in srgb, var(--accent) 27%, var(--border)); border-radius: 16px; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, var(--surface)), var(--surface)); }
+.export-intro .panel-eyebrow { margin: 0 0 9px; }
+.export-intro h2 { margin: 0; font-size: 20px; line-height: 1.2; letter-spacing: -.4px; }
+.export-intro p, .export-hint { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+.export-intro p { margin-top: 8px; }
+.export-panel .editor-field { margin: 0; gap: 7px; font-weight: 600; }
+.export-panel .editor-field select { width: 100%; min-width: 0; min-height: 40px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--foreground); }
+.export-panel .export-hint { margin-top: -7px; }
+.export-panel .export-size { margin: 0; padding: 14px; gap: 5px; }
+.export-panel .export-size strong { font-size: 16px; }
+.export-panel .export-size span:first-child { font-size: 9px; letter-spacing: .08em; font-weight: 700; }
+.export-panel .panel-wide { width: 100%; min-height: 44px; }
+.export-pages { padding-top: 2px; }
+.export-pages > strong { font-size: 12px; }
+.export-pages .export-hint { margin-top: 8px; }
+.export-panel .studio-details { margin: 0; }
 .selection-empty {
   border: 1px dashed var(--border);
   padding: 20px 15px;

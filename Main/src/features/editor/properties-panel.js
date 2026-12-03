@@ -110,6 +110,8 @@ export function ExportPanel({
   setFormat,
   quality,
   setQuality,
+  exportScale,
+  setExportScale,
   exporting,
   exportImage,
   projectFile,
@@ -118,51 +120,56 @@ export function ExportPanel({
   exportAllPages,
   videoSnapshot,onVideoBusy,onVideoError,
 }) {
+  const width=Math.round(doc.canvas.width*exportScale),height=Math.round(doc.canvas.height*exportScale);
+  const sizeAllowed=(scale)=>doc.canvas.width*scale<=8192&&doc.canvas.height*scale<=8192&&doc.canvas.width*doc.canvas.height*scale*scale<=32000000;
   return (
     <>
-      <VideoDownload doc={doc} snapshot={videoSnapshot} onBusy={onVideoBusy} onError={onVideoError}/>
-      <FeatureGate feature="powerpoint"><PowerPointDownload snapshot={videoSnapshot} onBusy={onVideoBusy} onError={onVideoError}/></FeatureGate>
-      <div className="panel-eyebrow">READY TO SHARE</div>
-      <h2>Download your design</h2>
-      <p className="editor-small">
-        Artwork only. No selection handles, connection badges or watermarks.
-      </p>
+      <section className="export-panel">
+      <div className="export-intro"><div className="panel-eyebrow">READY TO SHARE</div><h2>Download your design</h2><p>Choose the right file for your next idea.</p></div>
       <label className="editor-field">
-        Format
+        File type
         <select value={format} onChange={(e) => setFormat(e.target.value)}>
           <option value="png">PNG · lossless</option>
           <option value="jpeg">JPG · smaller image</option>
         </select>
       </label>
+      <p className="export-hint">{format==='png'?'Crisp, lossless images with transparency.':'A smaller file for photos and sharing. Transparent areas appear white.'}</p>
+      <label className="editor-field">Image size
+        <select value={exportScale} onChange={e=>setExportScale(Number(e.target.value))}>
+          <option value={0.5}>Small · 0.5×</option><option value={1}>Original · 1×</option><option value={2} disabled={!sizeAllowed(2)}>Large · 2×{!sizeAllowed(2)?' (too large)':''}</option>
+        </select>
+      </label>
+      {format==='jpeg'&&
       <label className="editor-field">
-        Quality
+        JPG quality
         <select
-          disabled={format === "png"}
           value={quality}
           onChange={(e) => setQuality(Number(e.target.value))}
         >
+          <option value={0.6}>Small file · 60%</option>
           <option value={0.8}>Standard · 80%</option>
           <option value={0.92}>High · 92%</option>
           <option value={1}>Maximum · 100%</option>
         </select>
-      </label>
-      {doc.pages&&<div className="smart-action-row"><button disabled={exporting} onClick={()=>exportAllPages("zip")}>All {doc.pages.length} pages · ZIP</button><button disabled={exporting} onClick={()=>exportAllPages("pdf")}>All pages · PDF</button><p className="editor-small">Raster PDF: A4, US Letter and business-card presets use 300 ppi sizing; other sizes use 96 ppi. RGB only; no bleed, CMYK or PDF/X.</p></div>}
+      </label>}
       <div className="export-size">
-        <strong>
-          {doc.canvas.width} × {doc.canvas.height}
-        </strong>
-        <span>pixels · current page</span>
+        <span>OUTPUT SIZE · CURRENT PAGE</span><strong>{width.toLocaleString()} × {height.toLocaleString()} px</strong>
+        <span>{format==='png'?'Lossless PNG':`JPG · ${Math.round(quality*100)}% quality`}</span>
       </div>
+      {!sizeAllowed(exportScale)&&<p className="export-hint" role="alert">This size is too large for this page. Choose a smaller image size.</p>}
       <ToolButton
         icon="download"
         className="editor-primary panel-wide"
-        disabled={exporting}
+        disabled={exporting||!sizeAllowed(exportScale)}
         onClick={exportImage}
       >
         {exporting
           ? "Preparing artwork…"
-          : `Current page · ${format === "png" ? "PNG" : "JPG"}`}
+          : `Download ${format === "png" ? "PNG" : "JPG"}`}
       </ToolButton>
+      {doc.pages&&<div className="export-pages"><strong>More ways to download</strong><div className="smart-action-row"><button disabled={exporting||!sizeAllowed(exportScale)} onClick={()=>exportAllPages("zip")}>All {doc.pages.length} pages · ZIP</button><button disabled={exporting} onClick={()=>exportAllPages("pdf")}>All pages · PDF</button></div><p className="export-hint">ZIP uses your image settings. PDF uses original page size and JPG compression. Print presets use 300 ppi; other sizes use 96 ppi. RGB only, without bleed or CMYK.</p></div>}
+      <VideoDownload doc={doc} snapshot={videoSnapshot} onBusy={onVideoBusy} onError={onVideoError}/>
+      <FeatureGate feature="powerpoint"><PowerPointDownload snapshot={videoSnapshot} onBusy={onVideoBusy} onError={onVideoError}/></FeatureGate>
       <details className="studio-details">
         <summary>Editable project & backup</summary>
         <p className="editor-small">
@@ -189,6 +196,7 @@ export function ExportPanel({
           Import project / media ZIP
         </ToolButton>
       </details>
+      </section>
     </>
   );
 }

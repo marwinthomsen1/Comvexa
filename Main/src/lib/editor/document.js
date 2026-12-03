@@ -357,8 +357,8 @@ export function makeElement(type, id) {
     cornerRadius: 20,
   };
 }
-export function patchElement(doc, id, patch) {
-  return validateDocument({
+export function patchElement(doc, id, patch, {validate = true} = {}) {
+  const next = {
     ...doc,
     ...(patch.textStyle || patch.photoStyle || patch.photoFrame || patch.drawing || patch.fillEffect || patch.animation || patch.textLayout ? {schemaVersion:2} : {}),
     elements: doc.elements.map((e) =>
@@ -373,7 +373,8 @@ export function patchElement(doc, id, patch) {
           }
         : e,
     ),
-  });
+  };
+  return validate ? validateDocument(next) : next;
 }
 export function addElement(doc, element) {
   return validateDocument({ ...doc, elements: [...doc.elements, element] });
@@ -406,8 +407,8 @@ function boundHistory(past, current) {
   }
   return past;
 }
-export function commit(state, doc) {
-  doc = validateDocument(doc);
+export function commit(state, doc, {validated = false} = {}) {
+  if (!validated) doc = validateDocument(doc);
   if (JSON.stringify(state.present) === JSON.stringify(doc)) return state;
   return {
     past: boundHistory([...state.past, state.present], doc),

@@ -131,6 +131,7 @@ export default function Editor() {
     [exporting, setExporting] = useState(false),
     [format, setFormat] = useState("png"),
     [quality, setQuality] = useState(0.92),
+    [exportScale, setExportScale] = useState(1),
     [dimensions, setDimensions] = useState({ width: 1080, height: 1080 });
   const [campaigns, setCampaigns] = useState([]),
     [available, setAvailable] = useState([]);
@@ -591,10 +592,10 @@ export default function Editor() {
   }
   function apply(next) {
     try {
-      const checked = resolveDocument(validateDocument(next), campaigns, {
+      const checked = resolveDocument(next, campaigns, {
         strict: false,
       }).document;
-      setState((old) => commit(old, checked));
+      setState((old) => commit(old, checked, {validated:true}));
       setError("");
       return true;
     } catch (e) {
@@ -604,7 +605,7 @@ export default function Editor() {
   }
   function change(id, patch) {
     try {
-      const next = patchElement(latest.current, id, patch);
+      const next = patchElement(latest.current, id, patch, {validate:false});
       apply(next);
     } catch (e) {
       setError(e.message);
@@ -822,7 +823,7 @@ export default function Editor() {
   async function exportAllPages(kind) {
     if(cropId){setError("Apply or cancel the crop before exporting.");return;}
     setExporting(true);setError("");
-    try{const snapshot=await designStore.exportSnapshot(id,doc,revision.current),{exportPages}=await import("@/lib/editor/multipage-export"),blob=await exportPages(snapshot.document,kind,format,quality,setStatus);download(blob,`${doc.name}.${kind==="pdf"?"pdf":"zip"}`);setStatus("Download ready");}catch(e){setError(e.message);}finally{setExporting(false);}
+    try{const snapshot=await designStore.exportSnapshot(id,doc,revision.current),{exportPages}=await import("@/lib/editor/multipage-export"),blob=await exportPages(snapshot.document,kind,format,quality,setStatus,exportScale);download(blob,`${doc.name}.${kind==="pdf"?"pdf":"zip"}`);setStatus("Download ready");}catch(e){setError(e.message);}finally{setExporting(false);}
   }
   async function pageAction(action,pageId,value) {
     if(cropId){setError("Apply or cancel the crop before changing pages.");return;}
@@ -855,7 +856,7 @@ export default function Editor() {
         doc,
         revision.current,
       );
-      const blob = await renderExport(snapshot.document, format, quality);
+      const blob = await renderExport(snapshot.document, format, quality, null, exportScale);
       download(blob, `${doc.name}.${format === "jpeg" ? "jpg" : "png"}`);
     } catch (e) {
       setError("Export failed: " + e.message);
@@ -1181,6 +1182,8 @@ export default function Editor() {
         setFormat={setFormat}
         quality={quality}
         setQuality={setQuality}
+        exportScale={exportScale}
+        setExportScale={setExportScale}
         exporting={exporting}
         exportImage={exportImage}
         projectFile={projectFile}

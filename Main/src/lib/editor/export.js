@@ -20,14 +20,14 @@ export function nodeAttributes(e) {
     globalCompositeOperation:e.blendMode||"source-over",
   };
 }
-export async function createArtworkRenderer(doc, maxDimension = null) {
+export async function createArtworkRenderer(doc, maxDimension = null, outputScale = 1) {
   const format="png",quality=.92;
   const spec = exportSpec(doc, format, quality);
   await ensureDocumentFonts(doc);
   await document.fonts.ready;
   const images = {};
   const container = document.createElement("div");
-  const scale = maxDimension ? Math.min(1, maxDimension / Math.max(spec.width, spec.height)) : 1;
+  const scale = (maxDimension ? Math.min(1, maxDimension / Math.max(spec.width, spec.height)) : 1) * outputScale;
   const stage = new Konva.Stage({
     container,
     width: Math.max(1, Math.round(spec.width * scale)),
@@ -129,8 +129,9 @@ export async function createArtworkRenderer(doc, maxDimension = null) {
     };
   }catch(error){stage.destroy();for(const canvas of Object.values(images)){canvas.width=0;canvas.height=0;}throw error;}
 }
-export async function renderExport(doc, format, quality, maxDimension=null){
- const spec=exportSpec(doc,format,quality),renderer=await createArtworkRenderer(doc,maxDimension);
+export async function renderExport(doc, format, quality, maxDimension=null, outputScale=1){
+ if(![0.5,1,2].includes(outputScale)||doc.canvas.width*outputScale>8192||doc.canvas.height*outputScale>8192||doc.canvas.width*doc.canvas.height*outputScale*outputScale>32000000)throw Error('This image size is too large. Choose a smaller size.');
+ const spec=exportSpec(doc,format,quality),renderer=await createArtworkRenderer(doc,maxDimension,outputScale);
  try{const canvas=document.createElement('canvas');canvas.width=renderer.canvas.width;canvas.height=renderer.canvas.height;const ctx=canvas.getContext('2d');if(format==='jpeg'){ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);}ctx.drawImage(renderer.render(0,false),0,0);return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Export encoding failed.')),spec.mimeType,spec.quality));}finally{renderer.destroy();}
 }
 export function download(blob, name) {
