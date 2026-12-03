@@ -695,7 +695,7 @@ export default function DesignCanvas({
               {...fillAttributes({width:doc.canvas.width,height:doc.canvas.height,fillEffect:doc.canvas.transparent?null:doc.canvas.fillEffect})}
             />
             {doc.elements
-              .filter((e) => !e.hidden)
+              .filter((e) => !e.hidden && e.id !== editId)
               .map((e) => (
                 <Element
                   key={e.id}
@@ -806,7 +806,7 @@ export default function DesignCanvas({
             left: editing.x * zoom,
             top: editing.y * zoom,
             width: editing.width * zoom,
-            height: Math.max(70, editing.height * zoom),
+            height: Math.max(editing.height, editing.fontSize * (editing.lineHeight || 1)) * zoom,
             fontFamily: editing.fontFamily,
             fontSize: editing.fontSize * zoom,
             fontWeight: editing.fontWeight,

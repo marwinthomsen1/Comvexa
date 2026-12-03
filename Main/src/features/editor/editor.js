@@ -67,6 +67,7 @@ import PrecisionTools,{DEFAULT_PRECISION} from './precision-tools';
 import FillControls from './fill-controls';
 import AnimationTools from './animation-tools';
 import {layoutAction} from '@/lib/editor/layout-actions';
+import {moveLayer, adjacentLayer, layerCanMove} from '@/lib/editor/layer-order';
 import {pageSnapshots,switchPage,addPage,removePage,renamePage,reorderPage,allElements,mapAllElements,setPageNotes} from "@/lib/editor/pages";
 import {smartResize,generateVariations,applyDesignTheme} from "@/lib/editor/smart-create";
 import { insertLibraryElement } from "@/lib/elements/insert";
@@ -151,6 +152,9 @@ export default function Editor() {
   const [panel, setPanel] = useState("selection");
   const [hasUpgradeBackup, setHasUpgradeBackup] = useState(false);
   const [layerSearch, setLayerSearch] = useState("");
+  const layerDrag = useRef(null);
+  const [layerDrop, setLayerDrop] = useState(null);
+  const [layerAnnouncement, setLayerAnnouncement] = useState('');
   const [photoBusy, setPhotoBusy] = useState(false);
   const toolsSheet = useRef(null),
     propertiesSheet = useRef(null);
@@ -222,6 +226,13 @@ export default function Editor() {
     setVideoClip(null);
     if(!selectedIds.includes(id))setWorkspace({rightOpen:true,leftOpen:false});
   }
+  function moveLayerTo(id, target, placement) {
+    const current=latest.current;
+    const next=moveLayer(current,id,target,placement);
+    if(next===current)return;
+    if(apply(next)){const item=current.elements.find(element=>element.id===id);setLayerAnnouncement(`${item?.type==='text'?item.text.slice(0,28)||'Text':selectionLabel(item)} ${item?.groupId?'group ':''}moved ${placement}.`);}
+  }
+  function moveLayerStep(id,direction){const current=latest.current,target=adjacentLayer(current,id,direction);if(target)moveLayerTo(id,target,direction<0?'above':'below');}
   function batchChange(changes) {
     try {
       const ids = new Set(editableIds(latest.current, selectedIds));
@@ -1015,7 +1026,7 @@ export default function Editor() {
       {tab === "Layers" && (
         <>
           <p>
-            Top layer first. Select a layer to edit it, or use its lock control.
+            Top layer first. Drag the handle to reorder, or use the move buttons.
           </p>
           <label className="editor-field">
             Find a layer
@@ -1027,6 +1038,7 @@ export default function Editor() {
             />
           </label>
           {!doc.elements.length && <p>No elements yet.</p>}
+          <span className="sr-only" aria-live="polite">{layerAnnouncement}</span>
           {[...doc.elements]
             .reverse()
             .filter((e) =>
@@ -1036,8 +1048,10 @@ export default function Editor() {
             )
             .map((e) => (
               <div
-                className={`studio-layer ${liveSelection.includes(e.id) ? "is-selected" : ""}`}
+                className={`studio-layer ${liveSelection.includes(e.id) ? "is-selected" : ""} ${layerDrop?.id===e.id?`is-drop-${layerDrop.placement}`:''}`}
                 key={e.id}
+                onDragOver={(event)=>{if(!layerDrag.current)return;event.preventDefault();event.dataTransfer.dropEffect='move';const box=event.currentTarget.getBoundingClientRect();const placement=event.clientY<box.top+box.height/2?'above':'below';setLayerDrop(old=>old?.id===e.id&&old.placement===placement?old:{id:e.id,placement});}}
+                onDrop={(event)=>{event.preventDefault();const box=event.currentTarget.getBoundingClientRect();const placement=event.clientY<box.top+box.height/2?'above':'below';if(layerDrag.current)moveLayerTo(layerDrag.current,e.id,placement);layerDrag.current=null;setLayerDrop(null);}}
               >
                 {e.groupId && (
                   <span className="layer-group-tag">
@@ -1053,6 +1067,7 @@ export default function Editor() {
                     {doc.elements.filter((n) => n.groupId === e.groupId).length}
                   </span>
                 )}
+                <span className="layer-drag-handle" draggable={layerCanMove(doc,e.id)} aria-hidden="true" title={layerCanMove(doc,e.id)?'Drag to reorder':'Unlock or show this layer to move it'} onDragStart={event=>{layerDrag.current=e.id;event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',e.id);}} onDragEnd={()=>{layerDrag.current=null;setLayerDrop(null);}}><StudioIcon name="grip" size={16}/></span>
                 <input
                   type="checkbox"
                   aria-label={`Select ${e.type === "text" ? e.text.slice(0, 28) || "empty text" : selectionLabel(e)} layer`}
@@ -1086,6 +1101,10 @@ export default function Editor() {
                     </small>
                   </span>
                 </button>
+                <div className="layer-move-controls" role="group" aria-label={`Move ${e.type==='text'?e.text.slice(0,28)||'empty text':selectionLabel(e)} ${e.groupId?'group':'layer'}`}>
+                  <button type="button" title="Move up" aria-label={`Move ${e.type==='text'?e.text.slice(0,28)||'empty text':selectionLabel(e)} ${e.groupId?'group':'layer'} up`} disabled={!layerCanMove(doc,e.id)||!adjacentLayer(doc,e.id,-1)} onClick={()=>moveLayerStep(e.id,-1)}>↑</button>
+                  <button type="button" title="Move down" aria-label={`Move ${e.type==='text'?e.text.slice(0,28)||'empty text':selectionLabel(e)} ${e.groupId?'group':'layer'} down`} disabled={!layerCanMove(doc,e.id)||!adjacentLayer(doc,e.id,1)} onClick={()=>moveLayerStep(e.id,1)}>↓</button>
+                </div>
                 <button
                   title={e.locked ? "Unlock layer" : "Lock layer"}
                   aria-label={`${e.locked ? "Unlock" : "Lock"} ${e.type === "text" ? e.text.slice(0, 28) || "empty text" : selectionLabel(e)} layer`}
