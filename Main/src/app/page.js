@@ -211,6 +211,7 @@ export default function Home() {
           From the Philippines, for the world.
         </p>
         <div>
+          <nav aria-label="Legal policies" style={{display:'flex',gap:'14px',flexWrap:'wrap',marginBottom:'12px'}}><Link href="/policies/terms">Terms</Link><Link href="/policies/privacy">Privacy</Link><Link href="/policies/cookies">Cookies</Link><Link href="/policies/refunds">Refunds</Link><Link href="/policies/acceptable">Acceptable use</Link></nav>
           <span>© {new Date().getUTCFullYear()} Comvexa</span>
           <span>CREATIVE PLATFORM IN DEVELOPMENT</span>
         </div>

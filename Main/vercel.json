@@ -1,0 +1,3 @@
+{
+  "crons": [{"path": "/api/billing/renewal-reminders", "schedule": "0 9 * * *"}]
+}

@@ -65,13 +65,14 @@ export function AuthForm({ mode, enabled=false }) {
           <p className="muted">
             {enabled?(register?"Create your account, then confirm your email to activate it. Package selection does not take payment.":"Log in to access your automatic account saving."):(register?"Preview registration while cloud setup is completed.":"Preview login while cloud setup is completed.")}
           </p>
-          <div className="auth-notice">
+          {!enabled&&<div className="auth-notice">
             <Icon name="link" />
             <p>
-              {enabled?<>Login is handled by Supabase. Your work saves automatically to your account after you sign in.</>:<><strong>Cloud accounts aren’t connected yet.</strong> This form validates locally only. Use test details only.</>}
+              <><strong>Cloud accounts aren’t connected yet.</strong> This form validates locally only. Use test details only.</>
             </p>
-          </div>
+          </div>}
           {register&&<div className="package-summary"><span>{PLANS.find(p=>p.id===plan)?.name} · {plan==='studio'&&info?.offer?.enabled&&info.offer.remaining>0?'Free for one year if eligible; no automatic charge':<>{priceLabel(plan,interval)}{plan==='free'?'':interval==='yearly'?'/year':'/month'}</>}</span><button type="button" onClick={()=>setDetails(false)}>Change package</button></div>}
+          {register&&<p className="muted">Review our <Link href="/policies/terms">Terms of use</Link> and <Link href="/policies/privacy">Privacy notice</Link>.</p>}
           <form onSubmit={submit}>
             {register&&<><input type="hidden" name="plan" value={plan}/><input type="hidden" name="interval" value={interval}/></>}
             {register && (
