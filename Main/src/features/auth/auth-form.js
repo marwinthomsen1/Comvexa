@@ -29,7 +29,7 @@ export function AuthForm({ mode, enabled=false }) {
       else{window.location.assign(window.location.origin+(register?'/dashboard/billing?welcome=1':'/dashboard'));}
     } catch (error) {setMessage(error.message);}finally{setBusy(false);}
   }
-  if(register&&!details)return <div className="auth-page"><header className="auth-header"><Brand/><ThemeToggle/></header><main id="main-content" className="package-onboarding"><header className="package-heading"><span className="package-kicker">01 · CHOOSE YOUR CREATIVE SPACE</span><h1>A package for<br/>your next big idea.</h1><p>Start with Free, or choose more room to create. Your launch gift unlocks the full toolkit if you qualify.</p></header><PackagePicker selected={plan} onSelect={setPlan} interval={interval} onInterval={setInterval} offer={info?.offer}/><div className="package-continue"><button className="button" disabled={!plan} onClick={()=>setDetails(true)}>Continue{plan?` with ${PLANS.find(p=>p.id===plan).name}`:''} <Icon name="arrow"/></button><span>Already have an account? <Link href="/login">Log in</Link></span></div></main></div>;
+  if(register&&!details)return <div className="auth-page"><header className="auth-header"><Brand/><ThemeToggle/></header><main id="main-content" className="package-onboarding"><header className="package-heading"><span className="package-kicker">01 · CHOOSE YOUR CREATIVE SPACE</span><h1>A package for<br/>your next big idea.</h1><p>Start with Free, or choose more room to create. Your launch gift unlocks the full toolkit if you qualify.</p></header><PackagePicker selected={plan} onSelect={setPlan} interval={interval} onInterval={setInterval} offer={info?.offer} allowLaunchChoice/><div className="package-continue"><button className="button" disabled={!plan} onClick={()=>setDetails(true)}>Continue{plan?` with ${PLANS.find(p=>p.id===plan).name}`:''} <Icon name="arrow"/></button><span>Already have an account? <Link href="/login">Log in</Link></span></div></main></div>;
   return (
     <div className="auth-page">
       <header className="auth-header">
@@ -71,7 +71,7 @@ export function AuthForm({ mode, enabled=false }) {
               {enabled?<>Login is handled by Supabase. Your work saves automatically to your account after you sign in.</>:<><strong>Cloud accounts aren’t connected yet.</strong> This form validates locally only. Use test details only.</>}
             </p>
           </div>
-          {register&&<div className="package-summary"><span>{PLANS.find(p=>p.id===plan)?.name} · {priceLabel(plan,interval)}{plan==='free'?'':interval==='yearly'?'/year':'/month'}</span><button type="button" onClick={()=>setDetails(false)}>Change package</button></div>}
+          {register&&<div className="package-summary"><span>{PLANS.find(p=>p.id===plan)?.name} · {plan==='studio'&&info?.offer?.enabled&&info.offer.remaining>0?'Free for one year if eligible; no automatic charge':<>{priceLabel(plan,interval)}{plan==='free'?'':interval==='yearly'?'/year':'/month'}</>}</span><button type="button" onClick={()=>setDetails(false)}>Change package</button></div>}
           <form onSubmit={submit}>
             {register&&<><input type="hidden" name="plan" value={plan}/><input type="hidden" name="interval" value={interval}/></>}
             {register && (

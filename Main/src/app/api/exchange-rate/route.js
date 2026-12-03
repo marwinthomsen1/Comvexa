@@ -1,0 +1,2 @@
+import {privateJSON} from '@/lib/auth/server';
+export async function GET(){try{const response=await fetch('https://api.frankfurter.dev/v2/rate/USD/PHP',{next:{revalidate:3600},signal:AbortSignal.timeout(5000)});if(!response.ok)throw Error('unavailable');const data=await response.json();if(data.base!=='USD'||data.quote!=='PHP'||!Number.isFinite(data.rate)||data.rate<=0)throw Error('invalid');return privateJSON({rate:data.rate,date:data.date});}catch{return privateJSON({error:'Exchange rate unavailable'},503);}}

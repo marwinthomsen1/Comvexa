@@ -1,5 +1,6 @@
 import {createHmac,timingSafeEqual} from 'node:crypto';
 import {PLANS,validatePlanChoice} from './plans.js';
+export function pricingConfig(env=process.env){const mode=env.PADDLE_ENVIRONMENT;const prices={plus:{monthly:env.PADDLE_PLUS_MONTHLY_PRICE_ID,yearly:env.PADDLE_PLUS_YEARLY_PRICE_ID},studio:{monthly:env.PADDLE_STUDIO_MONTHLY_PRICE_ID,yearly:env.PADDLE_STUDIO_YEARLY_PRICE_ID}};if(!['sandbox','production'].includes(mode)||!env.PADDLE_CLIENT_TOKEN?.startsWith(mode==='sandbox'?'test_':'live_')||!Object.values(prices).flatMap(Object.values).every(v=>typeof v==='string'&&/^pri_[a-z0-9]{26}$/.test(v)))return null;return {environment:mode,token:env.PADDLE_CLIENT_TOKEN,prices};}
 export function billingConfig(env=process.env){
  const mode=env.PADDLE_ENVIRONMENT;if(env.COMVEXA_BILLING_ENABLED!=='true'||!['sandbox','production'].includes(mode))return null;
  const supabaseServiceKey=env.COMVEXA_SUPABASE_SECRET_KEY||env.SUPABASE_SERVICE_ROLE_KEY;
